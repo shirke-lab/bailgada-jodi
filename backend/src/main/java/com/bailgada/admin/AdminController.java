@@ -66,4 +66,16 @@ public class AdminController {
     public ApiResponse<AdminDtos.ReportResponse> reports() {
         return ApiResponse.ok(adminService.report());
     }
+
+    /** सर्व वापरकर्ते (ब्लॉक/मंजुरीसाठी). */
+    @GetMapping("/users")
+    public ApiResponse<List<AdminDtos.AdminUserView>> users() {
+        return ApiResponse.ok(adminService.listUsers());
+    }
+
+    /** कोणी कोणाशी संपर्क केला — अहवाल. */
+    @GetMapping("/contact-logs")
+    public ApiResponse<List<AdminDtos.ContactLogView>> contactLogs() {
+        return ApiResponse.ok(adminService.contactLogs());
+    }
 }

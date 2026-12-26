@@ -1,0 +1,20 @@
+# ही फाइल Flutter साधनास प्रोजेक्टची माहिती देते व फाइल स्वयंचलित अद्ययावत केली जाते.
+version:
+  revision: "78666c8dc57e9f7548ca9f8dd0740fbf0c658dc9"
+  channel: "stable"
+
+project_type: app
+
+# Flutter migrate साठी मेटाडेटा
+migration:
+  platforms:
+    - platform: root
+      create_revision: 78666c8dc57e9f7548ca9f8dd0740fbf0c658dc9
+      base_revision: 78666c8dc57e9f7548ca9f8dd0740fbf0c658dc9
+    - platform: android
+      create_revision: 78666c8dc57e9f7548ca9f8dd0740fbf0c658dc9
+      base_revision: 78666c8dc57e9f7548ca9f8dd0740fbf0c658dc9
+
+  # वापरकर्ता-निर्दिष्ट विभाग
+  unmanaged_files:
+    - 'lib/main.dart'

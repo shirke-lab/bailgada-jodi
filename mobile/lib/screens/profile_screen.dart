@@ -15,7 +15,9 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final _name = TextEditingController();
   final _village = TextEditingController();
+  final _taluka = TextEditingController();
   final _district = TextEditingController();
+  final _pincode = TextEditingController();
   final _address = TextEditingController();
   bool _filled = false;
 
@@ -27,7 +29,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (p != null) {
         _name.text = p.name ?? p.fullName ?? '';
         _village.text = p.village ?? '';
+        _taluka.text = p.taluka ?? '';
         _district.text = p.district ?? '';
+        _pincode.text = p.pincode ?? '';
         _address.text = p.address ?? '';
         _filled = true;
       }
@@ -40,7 +44,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'fullName': _name.text.trim(),
         'name': _name.text.trim(),
         'village': _village.text.trim(),
+        'taluka': _taluka.text.trim(),
         'district': _district.text.trim(),
+        'pincode': _pincode.text.trim(),
         'address': _address.text.trim(),
       });
       await context.read<AppState>().loadProfile();
@@ -75,7 +81,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 20),
             TextField(controller: _name, decoration: const InputDecoration(labelText: 'नाव')),
             TextField(controller: _village, decoration: const InputDecoration(labelText: 'गाव')),
+            TextField(controller: _taluka, decoration: const InputDecoration(labelText: 'तालुका')),
             TextField(controller: _district, decoration: const InputDecoration(labelText: 'जिल्हा')),
+            TextField(controller: _pincode, keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'पिनकोड')),
             TextField(controller: _address, decoration: const InputDecoration(labelText: 'पत्ता')),
             const SizedBox(height: 20),
             ElevatedButton(onPressed: _save, child: const Text('जतन करा')),

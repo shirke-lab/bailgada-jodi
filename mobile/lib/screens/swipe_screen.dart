@@ -60,6 +60,84 @@ class _SwipeScreenState extends State<SwipeScreen> {
     }
   }
 
+  Future<void> _openFilter() async {
+    final app = context.read<AppState>();
+    Map<String, dynamic> pref = {};
+    try {
+      pref = await app.api.get('/api/matching/preference') as Map<String, dynamic>;
+    } catch (e) {
+      _snack(e.toString());
+      return;
+    }
+    String? side = pref['side'];
+    String? type = pref['type'];
+    final minAge = TextEditingController(text: pref['minAge']?.toString() ?? '');
+    final maxAge = TextEditingController(text: pref['maxAge']?.toString() ?? '');
+    final district = TextEditingController(text: pref['district']?.toString() ?? '');
+    final maxKm = TextEditingController(text: pref['maxDistanceKm']?.toString() ?? '');
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('शोध अटी'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              DropdownButtonFormField<String?>(
+                value: side,
+                decoration: const InputDecoration(labelText: 'बाजू'),
+                items: const [
+                  DropdownMenuItem(value: null, child: Text('कोणतीही')),
+                  DropdownMenuItem(value: 'LEFT', child: Text('डावी')),
+                  DropdownMenuItem(value: 'RIGHT', child: Text('उजवी')),
+                ],
+                onChanged: (v) => setD(() => side = v),
+              ),
+              TextField(controller: minAge, keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'किमान वय')),
+              TextField(controller: maxAge, keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'कमाल वय')),
+              DropdownButtonFormField<String?>(
+                value: type,
+                decoration: const InputDecoration(labelText: 'प्रकार'),
+                items: const [
+                  DropdownMenuItem(value: null, child: Text('कोणताही')),
+                  DropdownMenuItem(value: 'AADAT', child: Text('आदत')),
+                  DropdownMenuItem(value: 'DUSA', child: Text('दुसा')),
+                  DropdownMenuItem(value: 'KHOND', child: Text('खोंड')),
+                ],
+                onChanged: (v) => setD(() => type = v),
+              ),
+              TextField(controller: district, decoration: const InputDecoration(labelText: 'जिल्हा')),
+              TextField(controller: maxKm, keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'कमाल अंतर (किमी)')),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द')),
+            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('जतन करा')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    int? toInt(TextEditingController c) =>
+        c.text.trim().isEmpty ? null : int.tryParse(c.text.trim());
+    try {
+      await app.api.put('/api/matching/preference', {
+        'side': side,
+        'minAge': toInt(minAge),
+        'maxAge': toInt(maxAge),
+        'type': type,
+        'district': district.text.trim().isEmpty ? null : district.text.trim(),
+        'maxDistanceKm': toInt(maxKm),
+      });
+      await _loadDeck();
+    } catch (e) {
+      _snack(e.toString());
+    }
+  }
+
   Future<void> _swipe(bool liked) async {
     if (_index >= _deck.length) return;
     final card = _deck[_index];
@@ -172,7 +250,16 @@ class _SwipeScreenState extends State<SwipeScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(t.t('find_pair'))),
+      appBar: AppBar(
+        title: Text(t.t('find_pair')),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.tune),
+            tooltip: t.t('filter'),
+            onPressed: _viewerBullId == null ? null : _openFilter,
+          ),
+        ],
+      ),
       body: body,
       bottomNavigationBar: (_index < _deck.length && _viewerBullId != null)
           ? Padding(

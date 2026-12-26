@@ -36,21 +36,22 @@ class _MyBullsScreenState extends State<MyBullsScreen> {
     }
   }
 
-  Future<void> _addBull() async {
-    final name = TextEditingController();
-    final age = TextEditingController(text: '3');
-    final color = TextEditingController();
-    final district = TextEditingController();
-    final village = TextEditingController();
-    String side = 'LEFT';
-    String type = 'AADAT';
-    bool showNumber = false;
+  Future<void> _bullDialog({Map<String, dynamic>? existing}) async {
+    final name = TextEditingController(text: existing?['name']?.toString() ?? '');
+    final age = TextEditingController(text: existing?['age']?.toString() ?? '3');
+    final color = TextEditingController(text: existing?['color']?.toString() ?? '');
+    final district = TextEditingController(text: existing?['district']?.toString() ?? '');
+    final taluka = TextEditingController(text: existing?['taluka']?.toString() ?? '');
+    final village = TextEditingController(text: existing?['village']?.toString() ?? '');
+    String side = existing?['side']?.toString() ?? 'LEFT';
+    String type = existing?['type']?.toString() ?? 'AADAT';
+    bool showNumber = existing?['showNumber'] ?? false;
 
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: const Text('नवीन बैल'),
+          title: Text(existing == null ? 'नवीन बैल' : 'बैल बदला'),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(controller: name, decoration: const InputDecoration(labelText: 'नाव')),
@@ -58,6 +59,7 @@ class _MyBullsScreenState extends State<MyBullsScreen> {
                   decoration: const InputDecoration(labelText: 'वय')),
               TextField(controller: color, decoration: const InputDecoration(labelText: 'रंग')),
               TextField(controller: district, decoration: const InputDecoration(labelText: 'जिल्हा')),
+              TextField(controller: taluka, decoration: const InputDecoration(labelText: 'तालुका')),
               TextField(controller: village, decoration: const InputDecoration(labelText: 'गाव')),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
@@ -94,17 +96,45 @@ class _MyBullsScreenState extends State<MyBullsScreen> {
     );
 
     if (ok != true) return;
+    final body = {
+      'name': name.text.trim(),
+      'age': int.tryParse(age.text) ?? 0,
+      'color': color.text.trim(),
+      'side': side,
+      'type': type,
+      'district': district.text.trim(),
+      'taluka': taluka.text.trim(),
+      'village': village.text.trim(),
+      'showNumber': showNumber,
+    };
+    final api = context.read<AppState>().api;
     try {
-      await context.read<AppState>().api.post('/api/bulls', {
-        'name': name.text.trim(),
-        'age': int.tryParse(age.text) ?? 0,
-        'color': color.text.trim(),
-        'side': side,
-        'type': type,
-        'district': district.text.trim(),
-        'village': village.text.trim(),
-        'showNumber': showNumber,
-      });
+      if (existing == null) {
+        await api.post('/api/bulls', body);
+      } else {
+        await api.put('/api/bulls/${existing['id']}', body);
+      }
+      await _load();
+    } catch (e) {
+      _snack(e.toString());
+    }
+  }
+
+  Future<void> _deleteBull(int bullId) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('बैल काढायचा?'),
+        content: const Text('हा बैल व त्याचे फोटो काढले जातील.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('नाही')),
+          ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('हो, काढा')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await context.read<AppState>().api.delete('/api/bulls/$bullId');
       await _load();
     } catch (e) {
       _snack(e.toString());
@@ -143,7 +173,8 @@ class _MyBullsScreenState extends State<MyBullsScreen> {
     final t = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t.t('my_bulls'))),
-      floatingActionButton: FloatingActionButton(onPressed: _addBull, child: const Icon(Icons.add)),
+      floatingActionButton: FloatingActionButton(
+          onPressed: () => _bullDialog(), child: const Icon(Icons.add)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _bulls.isEmpty
@@ -151,7 +182,7 @@ class _MyBullsScreenState extends State<MyBullsScreen> {
               : ListView.builder(
                   itemCount: _bulls.length,
                   itemBuilder: (_, i) {
-                    final b = _bulls[i];
+                    final b = _bulls[i] as Map<String, dynamic>;
                     final photos = (b['photos'] ?? []) as List;
                     return Card(
                       margin: const EdgeInsets.all(12),
@@ -160,10 +191,19 @@ class _MyBullsScreenState extends State<MyBullsScreen> {
                             ? Image.network(photos.first['url'], width: 56, height: 56, fit: BoxFit.cover)
                             : const Icon(Icons.pets, size: 40),
                         title: Text(b['name']),
-                        subtitle: Text('वय ${b['age']} • ${b['side'] == 'LEFT' ? 'डावी' : 'उजवी'} • फोटो ${photos.length}/3'),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.photo_camera),
-                          onPressed: () => _addPhotos(b['id']),
+                        subtitle: Text('वय ${b['age']} • ${b['side'] == 'LEFT' ? 'डावी' : 'उजवी'} • फोटो ${photos.length}/3'
+                            '${b['showNumber'] == true ? ' • नंबर दिसतो' : ''}'),
+                        trailing: PopupMenuButton<String>(
+                          onSelected: (v) {
+                            if (v == 'photo') _addPhotos(b['id']);
+                            if (v == 'edit') _bullDialog(existing: b);
+                            if (v == 'delete') _deleteBull(b['id']);
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(value: 'photo', child: Text('फोटो जोडा')),
+                            PopupMenuItem(value: 'edit', child: Text('बदला')),
+                            PopupMenuItem(value: 'delete', child: Text('काढा')),
+                          ],
                         ),
                       ),
                     );

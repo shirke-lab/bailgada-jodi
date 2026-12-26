@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ॲप लाँच होताना दिसणारी पार्श्वभूमी. लोगो जोडण्यासाठी खाली bitmap जोडा. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@android:color/white" />
+</layer-list>

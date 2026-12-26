@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/models.dart';
 import '../providers/app_state.dart';
 import 'policy_screen.dart';
 
@@ -41,6 +43,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _checkUpdate() async {
+    try {
+      final data = await context.read<AppState>().api.get('/api/public/app-update');
+      final info = AppUpdateInfo.fromJson(data as Map<String, dynamic>);
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('अपडेट ${info.latestVersion}'),
+          content: Text(info.notes == null || info.notes!.isEmpty
+              ? 'तुमच्याकडे नवीनतम आवृत्ती आहे.'
+              : info.notes!),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('ठीक')),
+            if (info.url != null && info.url!.isNotEmpty)
+              ElevatedButton(
+                onPressed: () => launchUrl(Uri.parse(info.url!)),
+                child: const Text('डाउनलोड'),
+              ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   Future<void> _deleteAccount() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -70,6 +99,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final app = context.watch<AppState>();
     const langs = {
       'mr': 'मराठी', 'hi': 'हिंदी', 'en': 'English',
+      'ta': 'தமிழ்', 'te': 'తెలుగు', 'kn': 'ಕನ್ನಡ', 'gu': 'ગુજરાતી',
+      'bn': 'বাংলা', 'pa': 'ਪੰਜਾਬੀ', 'ml': 'മലയാളം',
     };
     return Scaffold(
       appBar: AppBar(title: Text(t.t('settings'))),
@@ -105,6 +136,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(
                 context, MaterialPageRoute(builder: (_) => const PolicyScreen())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.system_update),
+            title: Text(t.t('check_update')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _checkUpdate,
           ),
           const Divider(),
           ListTile(

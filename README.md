@@ -99,12 +99,23 @@ flutter run --dart-define=API_BASE=http://10.0.2.2:8080
 | बैल | `POST/PUT /api/bulls`, `GET /api/bulls/mine`, `POST /api/bulls/{id}/photos` |
 | जोडीदार | `GET /api/matching/deck`, `POST /swipe`, `GET /matches`, `POST /contact/{id}`, `GET/PUT /preference` |
 | सदस्यता | `GET /api/billing/plans`, `/status`, `POST /verify` |
-| Admin | `POST /api/admin/premium`, `/announcements`, `/competitions`, `/users/{id}/block`, `/users/{id}/approval`, `GET /reports`, `/approvals`, `/user-reports` |
+| खरेदी-विक्री | `GET /api/sales`, `GET /sales/mine`, `GET /sales/{id}`, `POST /sales`, `DELETE /sales/{id}`, `POST /sales/{id}/sold?sold=` |
+| डॉक्टर | `GET/POST /api/doctor/advice` |
+| Admin | `POST /api/admin/premium`, `DELETE /premium/{userId}`, `/announcements`, `/competitions`, `GET/POST /api/admin/plans`, `PUT /plans/{id}` |
+| Admin व्यवस्थापन | `GET /api/admin/reports`, `/users`, `/approvals`, `/contact-logs`, `POST /users/{id}/block`, `POST /users/{id}/approval` |
+| Admin विक्री मंजुरी | `GET /api/admin/sales?status=`, `POST /sales/{id}/approval` |
 | तक्रार | `POST /api/reports` (युजर) · `GET/POST /api/admin/user-reports` (Admin) |
-| सार्वजनिक | `GET /api/public/languages`, `/competitions`, `/privacy-policy`, `/terms` |
+| सार्वजनिक | `GET /api/public/languages`, `/competitions`, `/announcements`, `/advice`, `/app-update`, `/privacy-policy`, `/terms` |
 
 ## भाषा
-ॲप फक्त **मराठी, हिंदी व इंग्रजी** समर्थित आहे (`AppLocalizations.supportedLocales`).
+ॲप **मराठी, हिंदी, इंग्रजी व ७ इतर भारतीय भाषा** (तमिळ, तेलुगू, कन्नड, गुजराती, बंगाली, पंजाबी, मल्याळम) समर्थित करते.
+निवड सेटिंग्जमधून बदलता येते; अनुवाद नसलेल्या ठिकाणी इंग्रजीकडे परत येते (`AppLocalizations.supportedLocales`).
+
+## खरेदी-विक्री व गोपनीयता
+- सर्वांना फक्त फोटो, किंमत, वय, प्रकार (`SaleCardDto`).
+- सब्सक्राइबर/मालकालाच नाव, नंबर, पत्ता, रस्ता, नेमके ठिकाण (`SaleDetailDto`).
+- ॲपमधून बैलाचे पैसे घेतले जात नाहीत; "विकला गेला" नोंदणी सुविधा.
+- सबस्क्रिप्शनपूर्वी नाव/नंबर/पत्ता/नेमके ठिकाण सर्व्हर पाठवत नाही (DTO स्तरावर वगळलेले).
 
 ## CI (GitHub Actions)
 `.github/workflows/ci.yml` — प्रत्येक push/PR वर बॅकएंड `mvn verify` व मोबाइल `flutter analyze` चालते.
@@ -117,9 +128,16 @@ cd backend && mvn test
 ## नैतिक मर्यादा
 सट्टा, पैज व प्राण्यांवरील क्रूरता निषिद्ध; ॲपमध्ये अशी सुविधा नाही.
 
-## पुढील पायऱ्या (उत्पादनापूर्वी आवश्यक)
-- ~~खरा SMS गेटवे (OTP)~~ ✅ `HttpSmsService` (env-आधारित) + OTP दर-मर्यादा जोडली.
+## पूर्ण झालेली सुविधा
+- ~~खरा SMS गेटवे (OTP)~~ ✅ `HttpSmsService` (env-आधारित) + OTP दर-मर्यादा.
 - ~~लॉग/मॉनिटरिंग व दर-मर्यादा~~ ✅ Spring Actuator (health/info) + OTP rate limit.
 - ~~एकक चाचण्या~~ ✅ `mvn test` (JwtService, BullMapper/गोपनीयता, अंतर).
+- ~~खरेदी-विक्री~~ ✅ दोन-स्तरीय DTO (कार्ड/तपशील), Admin मंजुरी, "विकला गेला".
+- ~~डॉक्टर सल्ले~~ ✅ `/api/doctor/advice` + सार्वजनिक वाचन.
+- ~~बहुभाषा~~ ✅ १० भारतीय भाषा, सेटिंग्जमधून बदल.
+- ~~अॅप अपडेट तपासणी~~ ✅ `GET /api/public/app-update`.
+- ~~Admin पॅनेल~~ ✅ अहवाल, युजर/ब्लॉक, खाते मंजुरी, विक्री मंजुरी, तक्रारी, प्लॅन, संपर्क अहवाल.
+
+## उत्पादनापूर्वी अजून आवश्यक
 - Firebase `google-services.json`, Play सेवा खाती व खरे प्लॅन/उत्पादन आयडी (Play Console).
 - रोज PostgreSQL बॅकअप; लोड व समाकलन चाचणी.

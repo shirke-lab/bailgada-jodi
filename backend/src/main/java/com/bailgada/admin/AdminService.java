@@ -132,19 +132,62 @@ public class AdminService {
     /** एकत्रित अहवाल. */
     @Transactional(readOnly = true)
     public AdminDtos.ReportResponse report() {
+        Instant now = Instant.now();
         Instant startOfToday = LocalDate.now(ZoneId.of("Asia/Kolkata"))
                 .atStartOfDay(ZoneId.of("Asia/Kolkata")).toInstant();
-        long newUsers30 = userRepository.countByCreatedAtAfter(Instant.now().minus(30, ChronoUnit.DAYS));
-        long premium = subscriptionRepository.countByActiveTrueAndEndAtAfter(Instant.now());
+        long newUsersToday = userRepository.countByCreatedAtAfter(startOfToday);
+        long newUsers30 = userRepository.countByCreatedAtAfter(now.minus(30, ChronoUnit.DAYS));
+        long premium = subscriptionRepository.countByActiveTrueAndEndAtAfter(now);
         return new AdminDtos.ReportResponse(
                 userRepository.count(),
+                newUsersToday,
                 newUsers30,
                 premium,
                 analyticsRepository.countByEventType("LIKE"),
                 analyticsRepository.countByEventType("DISLIKE"),
                 analyticsRepository.countByEventType("CONTACT"),
                 analyticsRepository.countByEventType("PAGE_VIEW"),
+                avgPageSeconds(),
                 paymentRepository.countByStatusAndCreatedAtAfter("SUCCESS", startOfToday),
                 paymentRepository.countByStatusAndCreatedAtAfter("FAILED", startOfToday));
+    }
+
+    /** पेजवरील सरासरी वेळ (सेकंद). */
+    private double avgPageSeconds() {
+        List<com.bailgada.analytics.AnalyticsEvent> views =
+                analyticsRepository.findByEventTypeOrderByCreatedAtDesc("PAGE_VIEW");
+        long totalMs = 0;
+        long count = 0;
+        for (var v : views) {
+            if (v.getDurationMs() != null) {
+                totalMs += v.getDurationMs();
+                count++;
+            }
+        }
+        return count == 0 ? 0 : Math.round((totalMs / (double) count) / 100.0) / 10.0;
+    }
+
+    /** कोणी कोणाशी संपर्क केला (नवीनतम आधी). */
+    @Transactional(readOnly = true)
+    public List<AdminDtos.ContactLogView> contactLogs() {
+        return analyticsRepository.findByEventTypeOrderByCreatedAtDesc("CONTACT").stream()
+                .map(e -> new AdminDtos.ContactLogView(
+                        e.getId(), e.getUserId(),
+                        e.getUserId() == null ? null
+                                : userRepository.findById(e.getUserId()).map(User::getMobile).orElse(null),
+                        e.getTargetId(),
+                        e.getCreatedAt() == null ? null : e.getCreatedAt().toString()))
+                .toList();
+    }
+
+    /** सर्व वापरकर्ते (ब्लॉक/मंजुरीसाठी). */
+    @Transactional(readOnly = true)
+    public List<AdminDtos.AdminUserView> listUsers() {
+        return userRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(u -> new AdminDtos.AdminUserView(
+                        u.getId(), u.getMobile(), u.getRole().name(), u.getFullName(),
+                        u.isBlocked(), u.isApproved(),
+                        u.getCreatedAt() == null ? null : u.getCreatedAt().toString()))
+                .toList();
     }
 }

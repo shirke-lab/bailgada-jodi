@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- प्रोफाइल मोडमध्ये Flutter साधनांसाठी इंटरनेट परवानगी -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+</manifest>

@@ -24,14 +24,27 @@ public final class AdminDtos {
     /** व्यवस्थापन अहवाल. */
     public record ReportResponse(
             long totalUsers,
+            long newUsersToday,
             long newUsers30d,
             long premiumUsers,
             long likes,
             long dislikes,
             long contacts,
             long pageViews,
+            double avgPageSeconds,
             long paymentsSuccessToday,
             long paymentsFailedToday) {
+    }
+
+    /** कोणी कोणाशी संपर्क केला (Admin अहवाल). */
+    public record ContactLogView(
+            Long id, Long userId, String mobile, Long targetBullId, String createdAt) {
+    }
+
+    /** Admin व्यवस्थापनासाठी वापरकर्ता दृश्य. */
+    public record AdminUserView(
+            Long id, String mobile, String role, String fullName,
+            boolean blocked, boolean approved, String createdAt) {
     }
 
     public record ApprovalRequest(boolean approved) {
