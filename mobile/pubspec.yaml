@@ -1,0 +1,36 @@
+name: bailgada_jodi
+description: बैलगाडा जोडी — बैलांची जोडीदार-शोध अॅप
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  http: ^1.2.1
+  provider: ^6.1.2
+  shared_preferences: ^2.2.3
+  flutter_secure_storage: ^9.2.2
+  image_picker: ^1.1.1
+  cached_network_image: ^3.3.1
+  intl: ^0.19.0
+  # Firebase (नोटिफिकेशन + ॲनालिटिक्स)
+  firebase_core: ^2.31.0
+  firebase_messaging: ^14.9.2
+  firebase_analytics: ^10.10.5
+  # Google Play बिलिंग
+  in_app_purchase: ^3.2.0
+  url_launcher: ^6.3.0
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/

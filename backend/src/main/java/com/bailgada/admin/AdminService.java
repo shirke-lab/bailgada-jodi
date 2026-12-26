@@ -1,0 +1,127 @@
+package com.bailgada.admin;
+
+import com.bailgada.analytics.AnalyticsEventRepository;
+import com.bailgada.common.BusinessException;
+import com.bailgada.notification.FcmService;
+import com.bailgada.subscription.PaymentRepository;
+import com.bailgada.subscription.SubscriptionRepository;
+import com.bailgada.subscription.SubscriptionService;
+import com.bailgada.user.Role;
+import com.bailgada.user.User;
+import com.bailgada.user.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+/**
+ * Admin क्रिया: प्रीमियम, ब्लॉक, घोषणा, स्पर्धा व अहवाल.
+ */
+@Service
+public class AdminService {
+
+    private final UserRepository userRepository;
+    private final SubscriptionService subscriptionService;
+    private final SubscriptionRepository subscriptionRepository;
+    private final AnalyticsEventRepository analyticsRepository;
+    private final PaymentRepository paymentRepository;
+    private final AnnouncementRepository announcementRepository;
+    private final CompetitionRepository competitionRepository;
+    private final FcmService fcmService;
+
+    public AdminService(UserRepository userRepository,
+                        SubscriptionService subscriptionService,
+                        SubscriptionRepository subscriptionRepository,
+                        AnalyticsEventRepository analyticsRepository,
+                        PaymentRepository paymentRepository,
+                        AnnouncementRepository announcementRepository,
+                        CompetitionRepository competitionRepository,
+                        FcmService fcmService) {
+        this.userRepository = userRepository;
+        this.subscriptionService = subscriptionService;
+        this.subscriptionRepository = subscriptionRepository;
+        this.analyticsRepository = analyticsRepository;
+        this.paymentRepository = paymentRepository;
+        this.announcementRepository = announcementRepository;
+        this.competitionRepository = competitionRepository;
+        this.fcmService = fcmService;
+    }
+
+    /** प्रीमियम देणे — दिवस निवडून. */
+    @Transactional
+    public void grantPremium(AdminDtos.PremiumGrantRequest req) {
+        userRepository.findById(req.userId())
+                .orElseThrow(() -> new BusinessException("वापरकर्ता सापडला नाही"));
+        subscriptionService.grant(req.userId(), req.planId(), req.days(), "ADMIN");
+        userRepository.findById(req.userId()).ifPresent(u ->
+                fcmService.sendToToken(u.getFcmToken(), "प्रीमियम सुरू",
+                        "तुमचे " + req.days() + " दिवसांचे प्रीमियम सुरू झाले आहे"));
+    }
+
+    /** प्रीमियम काढणे. */
+    @Transactional
+    public void revokePremium(Long userId) {
+        subscriptionService.revoke(userId);
+    }
+
+    /** युजर ब्लॉक/अनब्लॉक. */
+    @Transactional
+    public void setBlocked(Long userId, boolean blocked) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException("वापरकर्ता सापडला नाही"));
+        if (user.getRole() == Role.ADMIN) {
+            throw new BusinessException("Admin खाते ब्लॉक करता येत नाही");
+        }
+        user.setBlocked(blocked);
+        userRepository.save(user);
+    }
+
+    /** घोषणा तयार करणे; हवे असल्यास सर्वांना नोटिफिकेशन. */
+    @Transactional
+    public void publishAnnouncement(Long adminId, AdminDtos.AnnouncementRequest req) {
+        Announcement a = new Announcement();
+        a.setTitle(req.title());
+        a.setBody(req.body());
+        a.setCreatedBy(adminId);
+        announcementRepository.save(a);
+        if (req.notifyAllUsers()) {
+            List<String> tokens = userRepository.findByRoleAndBlockedFalse(Role.OWNER).stream()
+                    .map(User::getFcmToken).filter(t -> t != null && !t.isBlank()).toList();
+            fcmService.broadcast(tokens, req.title(), req.body());
+        }
+    }
+
+    @Transactional
+    public Competition createCompetition(AdminDtos.CompetitionRequest req) {
+        Competition c = new Competition();
+        c.setTitle(req.title());
+        c.setDescription(req.description());
+        c.setEventDate(req.eventDate() == null || req.eventDate().isBlank() ? null : LocalDate.parse(req.eventDate()));
+        c.setVenue(req.venue());
+        c.setDistrict(req.district());
+        return competitionRepository.save(c);
+    }
+
+    /** एकत्रित अहवाल. */
+    @Transactional(readOnly = true)
+    public AdminDtos.ReportResponse report() {
+        Instant startOfToday = LocalDate.now(ZoneId.of("Asia/Kolkata"))
+                .atStartOfDay(ZoneId.of("Asia/Kolkata")).toInstant();
+        long newUsers30 = userRepository.countByCreatedAtAfter(Instant.now().minus(30, ChronoUnit.DAYS));
+        long premium = subscriptionRepository.countByActiveTrueAndEndAtAfter(Instant.now());
+        return new AdminDtos.ReportResponse(
+                userRepository.count(),
+                newUsers30,
+                premium,
+                analyticsRepository.countByEventType("LIKE"),
+                analyticsRepository.countByEventType("DISLIKE"),
+                analyticsRepository.countByEventType("CONTACT"),
+                analyticsRepository.countByEventType("PAGE_VIEW"),
+                paymentRepository.countByStatusAndCreatedAtAfter("SUCCESS", startOfToday),
+                paymentRepository.countByStatusAndCreatedAtAfter("FAILED", startOfToday));
+    }
+}

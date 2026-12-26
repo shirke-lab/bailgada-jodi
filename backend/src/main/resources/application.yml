@@ -1,0 +1,69 @@
+server:
+  port: ${SERVER_PORT:8080}
+  # उत्पादनात नेहमी HTTPS टर्मिनेशन (रीव्हर्स प्रॉक्सी) मागे चालवा
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: bailgada-jodi
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bailgada}
+    username: ${DB_USER:bailgada}
+    password: ${DB_PASSWORD:change-me}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    hibernate:
+      ddl-auto: validate      # स्कीमा Flyway हाताळते, Hibernate फक्त पडताळते
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 24MB
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: Asia/Kolkata
+
+# ॲप-विशिष्ट सेटिंग्ज (सर्व गुप्त माहीती env वरून)
+app:
+  jwt:
+    # किमान 32 बाइट सीक्रेट env मधून द्या: export APP_JWT_SECRET=...
+    secret: ${APP_JWT_SECRET:dev-only-change-me-please-use-32bytes-min}
+    access-token-minutes: 60
+    refresh-token-days: 30
+  otp:
+    # डेव्हलपमेंटमध्ये OTP कॉन्सोलवर छापला जातो; उत्पादनात SMS गेटवे लावा
+    length: 6
+    ttl-minutes: 5
+    max-attempts: 5
+    dev-mode: ${APP_OTP_DEV_MODE:true}
+  storage:
+    # बैलांचे फोटो फाइल सिस्टमवर; DB मध्ये फक्त लिंक
+    root-dir: ${APP_STORAGE_DIR:/var/lib/bailgada/uploads}
+    public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
+  billing:
+    # Google Play सर्व्हर-साइड पडताळणी
+    package-name: ${PLAY_PACKAGE_NAME:com.bailgada.jodi}
+    service-account-json: ${PLAY_SERVICE_ACCOUNT_JSON:}
+    verify-on-startup: false
+  firebase:
+    # Firebase Admin SDK सेवा खाते फाइलचा पाथ (env मधून)
+    service-account-path: ${FIREBASE_SERVICE_ACCOUNT_PATH:}
+  cors:
+    allowed-origins: ${APP_CORS_ORIGINS:*}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    org.flywaydb: INFO
+    com.bailgada: DEBUG

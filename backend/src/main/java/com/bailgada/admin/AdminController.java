@@ -1,0 +1,53 @@
+package com.bailgada.admin;
+
+import com.bailgada.common.ApiResponse;
+import com.bailgada.common.SecurityUtils;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * Admin API (फक्त ADMIN भूमिका).
+ */
+@RestController
+@RequestMapping("/api/admin")
+public class AdminController {
+
+    private final AdminService adminService;
+
+    public AdminController(AdminService adminService) {
+        this.adminService = adminService;
+    }
+
+    @PostMapping("/premium")
+    public ApiResponse<Void> grantPremium(@RequestBody AdminDtos.PremiumGrantRequest req) {
+        adminService.grantPremium(req);
+        return ApiResponse.ok("प्रीमियम दिले", null);
+    }
+
+    @DeleteMapping("/premium/{userId}")
+    public ApiResponse<Void> revokePremium(@PathVariable Long userId) {
+        adminService.revokePremium(userId);
+        return ApiResponse.ok("प्रीमियम काढले", null);
+    }
+
+    @PostMapping("/users/{userId}/block")
+    public ApiResponse<Void> block(@PathVariable Long userId, @RequestBody AdminDtos.BlockRequest req) {
+        adminService.setBlocked(userId, req.blocked());
+        return ApiResponse.ok(req.blocked() ? "युजर ब्लॉक केले" : "युजर अनब्लॉक केले", null);
+    }
+
+    @PostMapping("/announcements")
+    public ApiResponse<Void> announce(@RequestBody AdminDtos.AnnouncementRequest req) {
+        adminService.publishAnnouncement(SecurityUtils.currentUserId(), req);
+        return ApiResponse.ok("घोषणा प्रकाशित", null);
+    }
+
+    @PostMapping("/competitions")
+    public ApiResponse<Competition> createCompetition(@RequestBody AdminDtos.CompetitionRequest req) {
+        return ApiResponse.ok("स्पर्धा जोडली", adminService.createCompetition(req));
+    }
+
+    @GetMapping("/reports")
+    public ApiResponse<AdminDtos.ReportResponse> reports() {
+        return ApiResponse.ok(adminService.report());
+    }
+}
