@@ -64,6 +64,46 @@ docker run -p 8080:8080 -e DB_URL=jdbc:postgresql://host:5432/bailgada \
   -e DB_USER=bailgada -e DB_PASSWORD=change-me -e APP_JWT_SECRET=... bailgada-backend
 ```
 
+### क्लाउडवर तैनाती — Railway (बॅकएंड) + Neon (PostgreSQL)
+
+खर्च **$0** (दोन्ही मोफत मर्यादेत). Railway बॅकएंड चालवते, Neon PostgreSQL देते.
+
+**अ) Neon मध्ये डेटाबेस**
+1. [neon.com](https://neon.com) ला GitHub ने साइन इन → **New Project** → PostgreSQL 17.
+2. डॅशबोर्डवरून **Connection string** कॉपी करा, उदा. `postgresql://user:pass@ep-xxx.aws.neon.tech/neondb?sslmode=require`.
+
+**ब) Railway वर बॅकएंड**
+1. [railway.com](https://railway.com) → GitHub ने साइन इन → **New Project → Deploy from GitHub repo** → `shirke-lab/bailgada-jodi`.
+2. सेवा → **Settings → Root Directory** = `backend` (म्हणजे `backend/Dockerfile` वापरला जाईल).
+3. **Variables** टॅबमध्ये खालील टाका:
+
+| नाव | मूल्य |
+|---|---|
+| `SERVER_PORT` | `${{PORT}}` |
+| `DB_URL` | `jdbc:postgresql://<neon-host>/<db>?sslmode=require` |
+| `DB_USER` | `<neon-user>` |
+| `DB_PASSWORD` | `<neon-password>` |
+| `APP_JWT_SECRET` | ४८ बाइट रँडम (उदा. `openssl rand -base64 48`) |
+| `APP_OTP_DEV_MODE` | `true` (चाचणीसाठी) |
+| `APP_ADMIN_MOBILE` | `7774998824` |
+| `APP_ADMIN_PASSWORD` | `Shirke@96` |
+
+4. **Deploy** → लॉगमध्ये Flyway migrations दिसतील (टेबल्स तयार + Admin नोंद). `railway.json` मुळे healthcheck `/actuator/health` वापरला जातो.
+5. **Settings → Networking → Generate Domain** → मिळेल `https://xxxx.up.railway.app`.
+
+> **टीप (फोटो):** Railway चे फाइलसिस्टम तात्पुरते असते. बैलांचे फोटो टिकवायचे असल्यास Railway वर
+> एक **Volume** जोडून `APP_STORAGE_DIR=/data/uploads` सेट करा.
+
+**क) ॲप त्या सर्व्हरकडे वळवा**
+GitHub repo → **Settings → Secrets and variables → Actions → Variables** मध्ये नवा variable:
+```
+API_BASE = https://xxxx.up.railway.app
+```
+पुढील APK बिल्ड (workflow) आपोआप तो पत्ता वापरेल. हाताने बिल्डसाठी:
+```bash
+flutter build apk --release --dart-define=API_BASE=https://xxxx.up.railway.app
+```
+
 ## २. अँड्रॉइड अ‍ॅप चालवणे
 
 ```bash

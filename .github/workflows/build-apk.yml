@@ -44,7 +44,8 @@ jobs:
 
       - name: Build release APK
         working-directory: mobile
-        run: flutter build apk --release
+        # API_BASE: repo Variable सेट असल्यास तो वापरला जातो (क्लाउड सर्व्हर); नाहीतर एम्युलेटर-डिफॉल्ट
+        run: flutter build apk --release --dart-define=API_BASE=${{ vars.API_BASE || 'http://10.0.2.2:8080' }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

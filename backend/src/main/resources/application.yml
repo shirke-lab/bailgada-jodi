@@ -1,5 +1,6 @@
 server:
-  port: ${SERVER_PORT:8080}
+  # SERVER_PORT प्राधान्य; क्लाउड (Railway/Heroku) जिथे PORT देतात तिथे तो वापरला जातो
+  port: ${SERVER_PORT:${PORT:8080}}
   # उत्पादनात नेहमी HTTPS टर्मिनेशन (रीव्हर्स प्रॉक्सी) मागे चालवा
   forward-headers-strategy: framework
 
