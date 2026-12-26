@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 /// हलकी स्थानिकीकरण प्रणाली — मराठी, हिंदी, इंग्रजी.
-/// (कोड-जनरेशन शिवाय सोपी अंमलबजावणी)
+/// (कोड-जनरेशन शिवाय सोपी अंमलबजावी)
 class AppLocalizations {
   final Locale locale;
   AppLocalizations(this.locale);
@@ -14,8 +16,15 @@ class AppLocalizations {
 
   static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
-  static List<LocalizationsDelegate<dynamic>> get delegates =>
-      [delegate, DefaultMaterialLocalizations.delegate, DefaultWidgetsLocalizations.delegate];
+  /// Material/Cupertino चे तयार localizations देखील जोडले — म्हणजे मराठी-हिंदीसारख्या
+  /// भाषांमध्ये AppBar/बटणे/घड्याळ इ. साठी लागणारे MaterialLocalizations उपलब्ध राहते.
+  /// (हे नसल्यास भाषा बदलल्यावर स्क्रीन बांधताना अपवाद होऊन पडदा काळा होतो.)
+  static const List<LocalizationsDelegate<dynamic>> delegates = [
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ];
 
   static AppLocalizations of(BuildContext context) =>
       Localizations.of<AppLocalizations>(context, AppLocalizations)!;
@@ -366,7 +375,8 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
       AppLocalizations.supportedLocales.any((l) => l.languageCode == locale.languageCode);
 
   @override
-  Future<AppLocalizations> load(Locale locale) async => AppLocalizations(locale);
+  Future<AppLocalizations> load(Locale locale) =>
+      SynchronousFuture<AppLocalizations>(AppLocalizations(locale));
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

@@ -38,6 +38,10 @@ jobs:
         working-directory: mobile
         run: flutter analyze || true
 
+      - name: Test
+        working-directory: mobile
+        run: flutter test
+
       - name: Build release APK
         working-directory: mobile
         run: flutter build apk --release

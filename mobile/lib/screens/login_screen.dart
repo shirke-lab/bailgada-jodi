@@ -36,16 +36,54 @@ class _LoginScreenState extends State<LoginScreen> {
     if (mounted) TextInput.finishAutofillContext();
   }
 
+  /// भाषा बदलण्यासाठी खालील पत्रा उघडतो.
+  Future<void> _pickLanguage(BuildContext context) async {
+    const langs = {
+      'mr': 'मराठी', 'hi': 'हिंदी', 'en': 'English',
+      'ta': 'தமிழ்', 'te': 'తెలుగు', 'kn': 'ಕನ್ನಡ', 'gu': 'ગુજરાતી',
+      'bn': 'বাংলা', 'pa': 'ਪੰਜਾਬੀ', 'ml': 'മലയാളം',
+    };
+    final app = context.read<AppState>();
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: langs.entries
+              .map((e) => ListTile(
+                    title: Text(e.value),
+                    trailing: app.languageCode == e.key ? const Icon(Icons.check) : null,
+                    onTap: () {
+                      app.chooseLanguage(e.key);
+                      Navigator.pop(ctx);
+                    },
+                  ))
+              .toList(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Scaffold(
+      appBar: AppBar(
+        title: Text(t.t('app_name')),
+        actions: [
+          IconButton(
+            tooltip: t.t('language'),
+            icon: const Icon(Icons.language),
+            onPressed: () => _pickLanguage(context),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              const SizedBox(height: 40),
+              const SizedBox(height: 24),
               const Icon(Icons.pets, size: 64, color: Color(0xFF7B1E1E)),
               const SizedBox(height: 8),
               Text(t.t('app_name'),

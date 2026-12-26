@@ -17,7 +17,6 @@ class AppState extends ChangeNotifier {
   AppState(this.store);
 
   String languageCode = 'mr';
-  bool languageChosen = false;
   bool loggedIn = false;
   bool premium = false;
   String role = 'OWNER';
@@ -26,7 +25,6 @@ class AppState extends ChangeNotifier {
   /// ॲप सुरू होताना जतन केलेली स्थिती लोड करणे.
   Future<void> bootstrap() async {
     final prefs = await SharedPreferences.getInstance();
-    languageChosen = prefs.getBool('lang_chosen') ?? false;
     languageCode = prefs.getString('lang') ?? 'mr';
     final token = await _prefs.read(key: 'access_token');
     if (token != null) {
@@ -45,9 +43,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> chooseLanguage(String code) async {
     languageCode = code;
-    languageChosen = true;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('lang_chosen', true);
     await prefs.setString('lang', code);
     if (loggedIn) {
       try { await api.put('/api/users/me/language', {'language': code}); } catch (_) {}
