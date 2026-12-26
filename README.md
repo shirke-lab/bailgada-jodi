@@ -1,6 +1,6 @@
 # बैलगाडा जोडी (Bailgada Jodi)
 
-बैलांची जोडीदार-शोधासाठी **फक्त Android** अ‍ॅप. Flutter (ॲप) + Java Spring Boot (मॉड्युलर मोनोलिथ) + PostgreSQL + Flyway + Firebase.
+बैलांची जोडीदार-शोधासाठी **फक्त Android** अ‍ॅप. Flutter (ॲप) + Java Spring Boot (मॉड्युलर मोनोलिथ) + PostgreSQL 16 + Flyway + Firebase.
 
 ## रचना
 ```
@@ -23,8 +23,10 @@ export DB_USER=bailgada
 export DB_PASSWORD=change-me
 export APP_JWT_SECRET="$(openssl rand -base64 48)"
 export APP_OTP_DEV_MODE=true                 # डेव्ह: OTP सर्व्हर लॉगमध्ये
-export APP_ADMIN_MOBILE=9000000000            # पहिले Admin
-export APP_ADMIN_PASSWORD='SrongPass@123'
+# पहिले Admin — डिफॉल्ट हार्डकोडेड: 7774998824 / Shirke@96 (ॲपमधील Admin लॉगिनशी जुळते)
+# वेगळे हवे असल्यास env वरून ओव्हरराइड करा:
+export APP_ADMIN_MOBILE=7774998824
+export APP_ADMIN_PASSWORD='Shirke@96'
 # पर्यायी: Firebase
 export FIREBASE_SERVICE_ACCOUNT_PATH=/path/serviceAccountKey.json
 # पर्यायी: Google Play पडताळणी

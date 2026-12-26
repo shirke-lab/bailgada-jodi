@@ -41,4 +41,35 @@ void main() {
     expect(find.text('Login'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('हार्डकोडेड Admin लॉगिन → मुख्यपृष्ठ व पुन्हा उघडल्यावर लॉगिन टिकते',
+      (tester) async {
+    final state = AppState(SecureStore());
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: const BailgadaJodiApp(),
+      ),
+    );
+
+    // सुरुवातीला लॉगिन स्क्रीन.
+    expect(find.text('लॉगिन'), findsOneWidget);
+
+    // हार्डकोडेड Admin क्रमांक + पासवर्डने लॉगिन.
+    await state.login(AppState.adminMobile, AppState.adminPassword);
+    await tester.pumpAndSettle();
+
+    expect(state.loggedIn, isTrue);
+    expect(state.role, 'ADMIN');
+    // लॉगिननंतर थेट मुख्यपृष्ठ (लॉगिन स्क्रीन नाही).
+    expect(find.text('लॉगिन'), findsNothing);
+    expect(find.text('बैलगाडा जोडी'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    // स्थिती जतन: नवीन AppState (ॲप पुन्हा उघडल्यासारखे) — लॉगिन टिकावे.
+    final reopened = AppState(SecureStore());
+    await reopened.bootstrap();
+    expect(reopened.loggedIn, isTrue);
+    expect(reopened.role, 'ADMIN');
+  });
 }

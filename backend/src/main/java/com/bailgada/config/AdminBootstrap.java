@@ -11,21 +11,27 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * पहिले Admin खाते सुरक्षितपणे तयार करणे.
- * पासवर्ड कोडमध्ये ठेवू नये — env वरून घ्या: APP_ADMIN_MOBILE, APP_ADMIN_PASSWORD.
+ * पहिले Admin खाते तयार करणे.
+ *
+ * डिफॉल्ट Admin खाते हार्डकोड केलेले आहे: मोबाईल 7774998824 / पासवर्ड Shirke@96.
+ * (env वरून APP_ADMIN_MOBILE, APP_ADMIN_PASSWORD दिल्यास ती मूल्ये वापरली जातात.)
+ * हा क्रमांक ॲपमधील हार्डकोडेड Admin लॉगिनशी जुळतो.
  */
 @Component
 public class AdminBootstrap implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminBootstrap.class);
 
+    private static final String DEFAULT_ADMIN_MOBILE = "7774998824";
+    private static final String DEFAULT_ADMIN_PASSWORD = "Shirke@96";
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${APP_ADMIN_MOBILE:}")
+    @Value("${APP_ADMIN_MOBILE:" + DEFAULT_ADMIN_MOBILE + "}")
     private String adminMobile;
 
-    @Value("${APP_ADMIN_PASSWORD:}")
+    @Value("${APP_ADMIN_PASSWORD:" + DEFAULT_ADMIN_PASSWORD + "}")
     private String adminPassword;
 
     public AdminBootstrap(UserRepository userRepository, PasswordEncoder passwordEncoder) {
@@ -41,7 +47,16 @@ public class AdminBootstrap implements CommandLineRunner {
             }
             return;
         }
-        if (userRepository.findByMobile(adminMobile).isPresent()) {
+        // आधीपासून खाते असल्यास ते Admin म्हणून निश्चित करा.
+        User existing = userRepository.findByMobile(adminMobile).orElse(null);
+        if (existing != null) {
+            if (existing.getRole() != Role.ADMIN) {
+                existing.setRole(Role.ADMIN);
+                existing.setApproved(true);
+                existing.setBlocked(false);
+                userRepository.save(existing);
+                log.info("विद्यमान खात्याला Admin केले: {}", adminMobile);
+            }
             return;
         }
         User admin = new User();

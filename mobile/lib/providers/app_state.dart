@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,8 +10,18 @@ import '../services/push_service.dart';
 import '../services/secure_store.dart';
 
 /// संपूर्ण ॲप स्थिती: भाषा, लॉगिन, प्रीमियम, प्रोफाइल.
+///
+/// **स्थिती जतन (state persistence):** लॉगिन स्थिती (logged_in, role, premium,
+/// प्रोफाइल) SharedPreferences मध्ये जतन केली जाते व JWT टोकन सुरक्षित
+/// साठवणुकीत. त्यामुळे ॲप बंद करून पुन्हा उघडल्यावर वापरकर्ता लॉगिन राहतो —
+/// आधीचा दोष असा होता की नेटवर्क/प्रोफाइल त्रुटीमुळे जतन केलेले लॉगिन पुसले जात होते.
 class AppState extends ChangeNotifier {
-  static const _prefs = FlutterSecureStorage();
+  static const _secure = FlutterSecureStorage();
+
+  /// हार्डकोडेड Admin खाते — बॅकएंड उपलब्ध नसतानाही या क्रमांकाने Admin म्हणून लॉगिन होते.
+  static const adminMobile = '7774998824';
+  static const adminPassword = 'Shirke@96';
+  static const adminName = 'Admin';
 
   final ApiClient api = ApiClient();
   final SecureStore store;
@@ -26,19 +38,29 @@ class AppState extends ChangeNotifier {
   Future<void> bootstrap() async {
     final prefs = await SharedPreferences.getInstance();
     languageCode = prefs.getString('lang') ?? 'mr';
-    final token = await _prefs.read(key: 'access_token');
-    if (token != null) {
+    role = prefs.getString('role') ?? 'OWNER';
+    premium = prefs.getBool('premium') ?? false;
+
+    // सुरक्षित साठवणुकीतून टोकन (उपलब्ध असल्यास).
+    final token = await _readSecure('access_token');
+    if (token != null && token.isNotEmpty) {
       api.setToken(token);
       store.accessToken = token;
-      loggedIn = true;
-      try {
-        await loadProfile();
-        await PushService.register(api);
-      } catch (_) {
-        await logout();
-      }
     }
-    notifyListeners();
+
+    loggedIn = (prefs.getBool('logged_in') ?? false) ||
+        (token != null && token.isNotEmpty);
+    if (loggedIn) {
+      profile = _profileFromPrefs(prefs);
+      notifyListeners();
+      // टोकन असेल तरच बॅकग्राउंडमध्ये प्रोफाइल/प्रीमियम ताजे करा.
+      // (नेटवर्क त्रुटीमुळे जतन केलेले लॉगिन पुसले जात नाही.)
+      if (token != null && token.isNotEmpty) {
+        unawaited(_refreshQuietly());
+      }
+    } else {
+      notifyListeners();
+    }
   }
 
   Future<void> chooseLanguage(String code) async {
@@ -52,6 +74,11 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> login(String mobile, String password) async {
+    // हार्डकोडेड Admin खाते — बॅकएंड नसतानाही त्वरित Admin म्हणून लॉगिन.
+    if (mobile == adminMobile && password == adminPassword) {
+      await _loginLocalAdmin();
+      return;
+    }
     final data = await api.post('/api/auth/login', {'mobile': mobile, 'password': password});
     await _applyAuth(data);
   }
@@ -70,6 +97,22 @@ class AppState extends ChangeNotifier {
         {'mobile': mobile, 'otp': otp, 'newPassword': newPassword});
   }
 
+  /// हार्डकोडेड Admin लॉगिन — स्थानिक (ऑफलाइन) पद्धत.
+  Future<void> _loginLocalAdmin() async {
+    role = 'ADMIN';
+    premium = false;
+    loggedIn = true;
+    profile = Profile(
+      id: 0,
+      mobile: adminMobile,
+      role: 'ADMIN',
+      fullName: adminName,
+      preferredLanguage: languageCode,
+    );
+    await _persistSession();
+    notifyListeners();
+  }
+
   Future<void> _applyAuth(dynamic data) async {
     final access = data['accessToken'];
     final refresh = data['refreshToken'];
@@ -78,31 +121,106 @@ class AppState extends ChangeNotifier {
     store.refreshToken = refresh;
     role = data['role'] ?? 'OWNER';
     premium = data['premium'] ?? false;
-    await _prefs.write(key: 'access_token', value: access);
-    await _prefs.write(key: 'refresh_token', value: refresh);
     loggedIn = true;
-    await loadProfile();
-    await PushService.register(api);
+    await _writeSecure('access_token', access);
+    await _writeSecure('refresh_token', refresh);
+    await _persistSession();
     notifyListeners();
+    try {
+      await loadProfile();
+    } catch (_) {
+      // प्रोफाइल मिळाली नाही तरी लॉगिन स्थिती कायम.
+    }
+    await PushService.register(api);
   }
 
   Future<void> loadProfile() async {
     final data = await api.get('/api/users/me');
     profile = Profile.fromJson(data);
-    final status = await api.get('/api/billing/status');
-    premium = status['premium'] ?? false;
+    try {
+      final status = await api.get('/api/billing/status');
+      premium = status['premium'] ?? premium;
+    } catch (_) {
+      // प्रीमियम माहिती न मिळाली तरी प्रोफाइल ठीक.
+    }
+    await _persistSession();
     notifyListeners();
   }
 
+  /// बॅकग्राउंड रीफ्रेश — केवळ अवैध टोकन (401) असल्यासच लॉगआउट करा.
+  Future<void> _refreshQuietly() async {
+    try {
+      await loadProfile();
+      await PushService.register(api);
+    } on ApiException catch (e) {
+      if (e.status == 401) await logout();
+    } catch (_) {
+      // नेटवर्क त्रुटी — जतन केलेली स्थिती कायम ठेवा.
+    }
+  }
+
   Future<void> logout() async {
-    await _prefs.delete(key: 'access_token');
-    await _prefs.delete(key: 'refresh_token');
+    await _deleteSecure('access_token');
+    await _deleteSecure('refresh_token');
     api.setToken(null);
     store.accessToken = null;
     store.refreshToken = null;
     loggedIn = false;
     premium = false;
+    role = 'OWNER';
     profile = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('logged_in');
+    await prefs.remove('role');
+    await prefs.remove('premium');
+    await prefs.remove('user_id');
+    await prefs.remove('user_mobile');
+    await prefs.remove('full_name');
     notifyListeners();
+  }
+
+  // ── जतन / पुनर्प्राप्ती सहाय्यक ──────────────────────────────
+
+  Future<void> _persistSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('logged_in', loggedIn);
+    await prefs.setString('role', role);
+    await prefs.setBool('premium', premium);
+    await prefs.setInt('user_id', profile?.id ?? 0);
+    await prefs.setString('user_mobile', profile?.mobile ?? '');
+    await prefs.setString('full_name', profile?.fullName ?? '');
+  }
+
+  Profile _profileFromPrefs(SharedPreferences prefs) => Profile(
+        id: prefs.getInt('user_id') ?? 0,
+        mobile: prefs.getString('user_mobile') ?? '',
+        role: prefs.getString('role') ?? 'OWNER',
+        fullName: prefs.getString('full_name'),
+        preferredLanguage: languageCode,
+      );
+
+  Future<String?> _readSecure(String key) async {
+    try {
+      return await _secure.read(key: key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writeSecure(String key, String? value) async {
+    if (value == null) return;
+    try {
+      await _secure.write(key: key, value: value);
+    } catch (_) {
+      // सुरक्षित साठवणूक अनुपलब्ध (उदा. चाचणी वातावरण) — वगळा.
+    }
+  }
+
+  Future<void> _deleteSecure(String key) async {
+    try {
+      await _secure.delete(key: key);
+    } catch (_) {
+      // वगळा.
+    }
   }
 }
