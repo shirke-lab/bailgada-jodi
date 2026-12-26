@@ -22,18 +22,19 @@ export DB_URL=jdbc:postgresql://localhost:5432/bailgada
 export DB_USER=bailgada
 export DB_PASSWORD=change-me
 export APP_JWT_SECRET="$(openssl rand -base64 48)"
-export APP_OTP_DEV_MODE=true                 # डेव्ह: OTP सर्व्हर लॉगमध्ये
+export APP_OTP_DEV_MODE=true                 # डेव्ह: OTP सर्व्हर लॉगमध्ये (SMS गेटवे नको)
 # पहिले Admin — डिफॉल्ट हार्डकोडेड: 7774998824 / Shirke@96 (ॲपमधील Admin लॉगिनशी जुळते)
-# वेगळे हवे असल्यास env वरून ओव्हरराइड करा:
 export APP_ADMIN_MOBILE=7774998824
 export APP_ADMIN_PASSWORD='Shirke@96'
-# पर्यायी: Firebase
-export FIREBASE_SERVICE_ACCOUNT_PATH=/path/serviceAccountKey.json
-# पर्यायी: Google Play पडताळणी
-export PLAY_PACKAGE_NAME=com.bailgada.jodi
-export PLAY_SERVICE_ACCOUNT_JSON=/path/play-service-account.json
 
-# उत्पादन: खरा SMS गेटवे (APP_OTP_DEV_MODE=false असताना वापरला जातो)
+mvn spring-boot:run
+```
+
+> **टीप:** स्थानिक चाचणीसाठी वरील ब्लॉक पुरेसा आहे. खरा SMS गेटवे, Firebase, Play पडताळणी वगैरे
+> फक्त उत्पादनासाठी लागतात — ते खालील "उत्पादन सेटिंग्ज" मध्ये आहेत.
+
+#### उत्पादन सेटिंग्ज (स्थानिक चाचणीसाठी आवश्यक नाही)
+```bash
 export APP_OTP_DEV_MODE=false
 export APP_SMS_URL=https://sms-gateway.example.com/api/send
 export APP_SMS_API_KEY=xxxxxxxx
@@ -41,9 +42,16 @@ export APP_SMS_SENDER=BAILGADA
 export APP_SMS_TEMPLATE='तुमचा बैलगाडा जोडी OTP: %s'
 export APP_OTP_MAX_PER_WINDOW=5               # दर-मर्यादा: 15 मिनिटांत जास्तीत जास्त OTP
 export APP_OTP_WINDOW_MINUTES=15
-
-mvn spring-boot:run
+export FIREBASE_SERVICE_ACCOUNT_PATH=/path/serviceAccountKey.json
+export PLAY_PACKAGE_NAME=com.bailgada.jodi
+export PLAY_SERVICE_ACCOUNT_JSON=/path/play-service-account.json
 ```
+
+डेटा कुठे साठतो हे तपासण्यासाठी:
+```bash
+docker exec -it bailgada-db psql -U bailgada -d bailgada -c "\dt"   # टेबल्स
+```
+डेटा `bailgada_pgdata` या Docker volume मध्ये टिकतो (कंटेनर पुन्हा सुरू केल्यावरही).
 - Flyway स्कीमा स्वतः तयार करते (`src/main/resources/db/migration`).
 - Swagger: `http://localhost:8080/swagger-ui.html`
 - Health/मॉनिटरिंग: `http://localhost:8080/actuator/health`, `/actuator/info`
