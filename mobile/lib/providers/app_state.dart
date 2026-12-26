@@ -201,7 +201,8 @@ class AppState extends ChangeNotifier {
 
   Future<String?> _readSecure(String key) async {
     try {
-      return await _secure.read(key: key);
+      // सुरक्षित साठवणूक अडकल्यास (उदा. चाचणी वातावरण) ॲप सुरू होणे थांबू नये म्हणून मुदत.
+      return await _secure.read(key: key).timeout(const Duration(seconds: 3));
     } catch (_) {
       return null;
     }

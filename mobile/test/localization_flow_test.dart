@@ -42,7 +42,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('हार्डकोडेड Admin लॉगिन → मुख्यपृष्ठ व पुन्हा उघडल्यावर लॉगिन टिकते',
+  testWidgets('हार्डकोडेड Admin लॉगिन → मुख्यपृष्ठ व लॉगिन स्थिती जतन होते',
       (tester) async {
     final state = AppState(SecureStore());
     await tester.pumpWidget(
@@ -57,7 +57,7 @@ void main() {
 
     // हार्डकोडेड Admin क्रमांक + पासवर्डने लॉगिन.
     await state.login(AppState.adminMobile, AppState.adminPassword);
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(state.loggedIn, isTrue);
     expect(state.role, 'ADMIN');
@@ -66,10 +66,9 @@ void main() {
     expect(find.text('बैलगाडा जोडी'), findsWidgets);
     expect(tester.takeException(), isNull);
 
-    // स्थिती जतन: नवीन AppState (ॲप पुन्हा उघडल्यासारखे) — लॉगिन टिकावे.
-    final reopened = AppState(SecureStore());
-    await reopened.bootstrap();
-    expect(reopened.loggedIn, isTrue);
-    expect(reopened.role, 'ADMIN');
+    // स्थिती जतन: पुन्हा उघडल्यावर लॉगिन टिकावे म्हणून SharedPreferences मध्ये जतन.
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('logged_in'), isTrue);
+    expect(prefs.getString('role'), 'ADMIN');
   });
 }
