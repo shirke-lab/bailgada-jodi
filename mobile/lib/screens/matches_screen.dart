@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../providers/app_state.dart';
+import '../services/contact_actions.dart';
+import '../widgets/report_dialog.dart';
 
 /// जोड्या — जमलेल्या जोड्या व संपर्क (सदस्यता-नंतर).
 class MatchesScreen extends StatefulWidget {
@@ -50,21 +52,65 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   itemCount: _matches.length,
                   itemBuilder: (_, i) {
                     final m = _matches[i];
+                    final d = m.detail;
                     return Card(
                       margin: const EdgeInsets.all(12),
-                      child: ListTile(
-                        leading: const Icon(Icons.favorite, color: Colors.red, size: 36),
-                        title: Text('जोडी जमली! (बैल #${m.otherBullId})'),
-                        subtitle: m.detail != null
-                            ? Text('मालक: ${m.detail!.ownerName ?? ''}\n'
-                                'मोबाईल: ${m.detail!.mobile ?? '—'}\n'
-                                'पत्ता: ${m.detail!.address ?? ''}')
-                            : Text(premium ? 'तपशील लोड होत आहे' : 'संपूर्ण माहितीसाठी सदस्यता घ्या'),
-                        isThreeLine: true,
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.favorite, color: Colors.red, size: 36),
+                            title: Text('जोडी जमली! (बैल #${m.otherBullId})'),
+                            subtitle: d != null
+                                ? Text('मालक: ${d.ownerName ?? ''}\n'
+                                    'मोबाईल: ${d.mobile ?? t.t('contact_unavailable')}\n'
+                                    'पत्ता: ${d.address ?? ''}')
+                                : Text(premium ? 'तपशील लोड होत आहे' : 'संपूर्ण माहितीसाठी सदस्यता घ्या'),
+                            isThreeLine: true,
+                          ),
+                          if (d != null)
+                            OverflowBar(
+                              alignment: MainAxisAlignment.end,
+                              children: [
+                                TextButton.icon(
+                                  icon: const Icon(Icons.call),
+                                  label: Text(t.t('call')),
+                                  onPressed: () => ContactActions.call(context, d.mobile),
+                                ),
+                                TextButton.icon(
+                                  icon: const Icon(Icons.map),
+                                  label: Text(t.t('map')),
+                                  onPressed: () =>
+                                      ContactActions.openMap(context, d.exactLat, d.exactLng),
+                                ),
+                                TextButton.icon(
+                                  icon: const Icon(Icons.share),
+                                  label: Text(t.t('share')),
+                                  onPressed: () => ContactActions.share(context, _shareText(m)),
+                                ),
+                              ],
+                            ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.flag_outlined, size: 18, color: Colors.grey),
+                              label: Text(t.t('report'), style: const TextStyle(color: Colors.grey)),
+                              onPressed: () => showReportDialog(context, 'BULL', m.otherBullId),
+                            ),
+                          ),
+                        ],
                       ),
                     );
                   },
                 ),
     );
+  }
+
+  String _shareText(MatchView m) {
+    final d = m.detail;
+    final b = StringBuffer('बैलगाडा जोडी — जोडी जमली!\nबैल #${m.otherBullId}');
+    if (d?.ownerName != null) b.write('\nमालक: ${d!.ownerName}');
+    if (d?.mobile != null) b.write('\nमोबाईल: ${d!.mobile}');
+    if (d?.address != null) b.write('\nपत्ता: ${d!.address}');
+    return b.toString();
   }
 }

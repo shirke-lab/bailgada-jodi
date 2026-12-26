@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// हलकी स्थानिकीकरण प्रणाली — मराठी, हिंदी, इंग्रजी व इतर भारतीय भाषा.
+/// हलकी स्थानिकीकरण प्रणाली — मराठी, हिंदी, इंग्रजी.
 /// (कोड-जनरेशन शिवाय सोपी अंमलबजावणी)
 class AppLocalizations {
   final Locale locale;
@@ -8,8 +8,6 @@ class AppLocalizations {
 
   static const supportedLocales = <Locale>[
     Locale('mr'), Locale('hi'), Locale('en'),
-    Locale('bn'), Locale('ta'), Locale('te'), Locale('kn'),
-    Locale('gu'), Locale('ml'), Locale('pa'), Locale('or'),
   ];
 
   static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
@@ -60,6 +58,18 @@ class AppLocalizations {
       'delete_account': 'खाते हटवा',
       'analytics_consent': 'वापर माहितीसाठी संमती',
       'privacy_policy': 'प्रायव्हसी पॉलिसी',
+      'terms': 'नियम व अटी',
+      'call': 'कॉल करा',
+      'map': 'नकाशावर पहा',
+      'share': 'शेअर करा',
+      'report': 'तक्रार करा',
+      'report_title': 'तक्रार नोंदवा',
+      'report_reason': 'कारण',
+      'report_details': 'अधिक तपशील (पर्यायी)',
+      'submit': 'पाठवा',
+      'cancel': 'रद्द',
+      'contact_unavailable': 'मालकाने संमती दिली नाही',
+      'location_unavailable': 'नेमके ठिकाण उपलब्ध नाही',
     },
     'hi': {
       'app_name': 'बैलगाड़ी जोड़ी',
@@ -95,6 +105,18 @@ class AppLocalizations {
       'delete_account': 'खाता हटाएँ',
       'analytics_consent': 'उपयोग जानकारी के लिए सहमति',
       'privacy_policy': 'प्राइवेसी पॉलिसी',
+      'terms': 'नियम व शर्तें',
+      'call': 'कॉल करें',
+      'map': 'नक्शे पर देखें',
+      'share': 'साझा करें',
+      'report': 'शिकायत करें',
+      'report_title': 'शिकायत दर्ज करें',
+      'report_reason': 'कारण',
+      'report_details': 'अधिक विवरण (वैकल्पिक)',
+      'submit': 'भेजें',
+      'cancel': 'रद्द करें',
+      'contact_unavailable': 'मालिक ने सहमति नहीं दी',
+      'location_unavailable': 'सटीक स्थान उपलब्ध नहीं',
     },
     'en': {
       'app_name': 'Bailgada Jodi',
@@ -130,6 +152,18 @@ class AppLocalizations {
       'delete_account': 'Delete Account',
       'analytics_consent': 'Usage Analytics Consent',
       'privacy_policy': 'Privacy Policy',
+      'terms': 'Terms & Conditions',
+      'call': 'Call',
+      'map': 'View on Map',
+      'share': 'Share',
+      'report': 'Report',
+      'report_title': 'File a Report',
+      'report_reason': 'Reason',
+      'report_details': 'More details (optional)',
+      'submit': 'Submit',
+      'cancel': 'Cancel',
+      'contact_unavailable': 'Owner has not shared',
+      'location_unavailable': 'Exact location unavailable',
     },
   };
 }

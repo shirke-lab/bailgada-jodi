@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
@@ -20,7 +21,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _busy = false;
 
   Future<void> _login() async {
-    final t = AppLocalizations.of(context);
     setState(() => _busy = true);
     try {
       await context.read<AppState>().login(_mobile.text.trim(), _password.text);

@@ -36,4 +36,9 @@ public final class AdminDtos {
 
     public record ApprovalRequest(boolean approved) {
     }
+
+    /** Admin मंजुरीच्या प्रतीक्षेतील खाते. */
+    public record PendingApprovalView(
+            Long id, String mobile, String role, String fullName, String createdAt) {
+    }
 }

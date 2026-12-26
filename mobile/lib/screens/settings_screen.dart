@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/app_state.dart';
+import 'policy_screen.dart';
 
 /// सेटिंग्ज — भाषा, संमती, प्रायव्हसी, खाते हटवणे, लॉगआउट.
 class SettingsScreen extends StatefulWidget {
@@ -40,23 +41,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _showPrivacy() async {
-    try {
-      final data = await context.read<AppState>().api.get('/api/public/privacy-policy');
-      if (!mounted) return;
-      showDialog(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: Text(data['title'] ?? 'प्रायव्हसी पॉलिसी'),
-          content: SingleChildScrollView(child: Text(data['body'] ?? '')),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('ठीक'))],
-        ),
-      );
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-    }
-  }
-
   Future<void> _deleteAccount() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -86,8 +70,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final app = context.watch<AppState>();
     const langs = {
       'mr': 'मराठी', 'hi': 'हिंदी', 'en': 'English',
-      'bn': 'বাংলা', 'ta': 'தமிழ்', 'te': 'తెలుగు', 'kn': 'ಕನ್ನಡ',
-      'gu': 'ગુજરાતી', 'ml': 'മലയാളം', 'pa': 'ਪੰਜਾਬੀ', 'or': 'ଓଡ଼ିଆ',
     };
     return Scaffold(
       appBar: AppBar(title: Text(t.t('settings'))),
@@ -113,7 +95,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.privacy_tip),
             title: Text(t.t('privacy_policy')),
-            onTap: _showPrivacy,
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const PolicyScreen())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description),
+            title: Text(t.t('terms')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => const PolicyScreen())),
           ),
           const Divider(),
           ListTile(

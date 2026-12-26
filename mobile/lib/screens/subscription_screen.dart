@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../providers/app_state.dart';
+import '../services/analytics_service.dart';
 import '../theme/app_theme.dart';
 
 /// सदस्यता — Google Play Billing; खरेदी सर्व्हरवर पडताळली जाते.
@@ -17,12 +18,19 @@ class SubscriptionScreen extends StatefulWidget {
 }
 
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
+  /// Play Console मधील उत्पादन-आयडी. प्लॅन कोडशी जुळतो; हवे असल्यास
+  /// --dart-define=PLAY_PRODUCT_PREFIX=sub_ ने उपसर्ग द्या.
+  static const String _productPrefix =
+      String.fromEnvironment('PLAY_PRODUCT_PREFIX', defaultValue: '');
+
   final _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _sub;
   List<Plan> _plans = [];
   Map<String, ProductDetails> _products = {};
   bool _loading = true;
   String? _premiumEndAt;
+
+  String _productIdFor(Plan plan) => '$_productPrefix${plan.code}';
 
   @override
   void initState() {
@@ -45,7 +53,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
       final available = await _iap.isAvailable();
       if (available) {
-        final ids = _plans.map((p) => p.code).toSet();
+        final ids = _plans.map(_productIdFor).toSet();
         final resp = await _iap.queryProductDetails(ids);
         _products = {for (final p in resp.productDetails) p.id: p};
       }
@@ -74,12 +82,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   Future<void> _verifyOnServer(PurchaseDetails purchase) async {
     final app = context.read<AppState>();
+    final plan = _plans.firstWhere(
+      (p) => _productIdFor(p) == purchase.productID,
+      orElse: () => _plans.first,
+    );
     try {
       await app.api.post('/api/billing/verify', {
-        'planCode': purchase.productID,
+        'planCode': plan.code,
         'productId': purchase.productID,
         'purchaseToken': purchase.verificationData.serverVerificationData,
       });
+      AnalyticsService.log('purchase_success', {'plan': plan.code});
       await app.loadProfile();
       _snack('सदस्यता यशस्वीपणे सुरू झाली');
     } catch (e) {
@@ -88,11 +101,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   void _buy(Plan plan) {
-    final product = _products[plan.code];
+    final product = _products[_productIdFor(plan)];
     if (product == null) {
-      _snack('Play Console मध्ये "${plan.code}" उत्पादन जोडा');
+      _snack('Play Console मध्ये "${_productIdFor(plan)}" उत्पादन जोडा');
       return;
     }
+    AnalyticsService.log('purchase_started', {'plan': plan.code});
     _iap.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: product));
   }
 

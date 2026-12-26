@@ -4,6 +4,8 @@ import com.bailgada.common.ApiResponse;
 import com.bailgada.common.SecurityUtils;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * Admin API (फक्त ADMIN भूमिका).
  */
@@ -33,6 +35,20 @@ public class AdminController {
     public ApiResponse<Void> block(@PathVariable Long userId, @RequestBody AdminDtos.BlockRequest req) {
         adminService.setBlocked(userId, req.blocked());
         return ApiResponse.ok(req.blocked() ? "युजर ब्लॉक केले" : "युजर अनब्लॉक केले", null);
+    }
+
+    /** मंजुरीच्या प्रतीक्षेतील खाती. */
+    @GetMapping("/approvals")
+    public ApiResponse<List<AdminDtos.PendingApprovalView>> approvals() {
+        return ApiResponse.ok(adminService.pendingApprovals());
+    }
+
+    /** खाते मंजूर करणे / मंजुरी रद्द करणे. */
+    @PostMapping("/users/{userId}/approval")
+    public ApiResponse<Void> approve(@PathVariable Long userId,
+                                     @RequestBody AdminDtos.ApprovalRequest req) {
+        adminService.setApproved(userId, req.approved());
+        return ApiResponse.ok(req.approved() ? "खाते मंजूर केले" : "मंजुरी रद्द केली", null);
     }
 
     @PostMapping("/announcements")

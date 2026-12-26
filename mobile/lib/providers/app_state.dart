@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../services/api_client.dart';
+import '../services/push_service.dart';
 import '../services/secure_store.dart';
 
 /// संपूर्ण ॲप स्थिती: भाषा, लॉगिन, प्रीमियम, प्रोफाइल.
@@ -34,6 +35,7 @@ class AppState extends ChangeNotifier {
       loggedIn = true;
       try {
         await loadProfile();
+        await PushService.register(api);
       } catch (_) {
         await logout();
       }
@@ -84,6 +86,7 @@ class AppState extends ChangeNotifier {
     await _prefs.write(key: 'refresh_token', value: refresh);
     loggedIn = true;
     await loadProfile();
+    await PushService.register(api);
     notifyListeners();
   }
 

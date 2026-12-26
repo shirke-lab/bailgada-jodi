@@ -31,11 +31,28 @@ export FIREBASE_SERVICE_ACCOUNT_PATH=/path/serviceAccountKey.json
 export PLAY_PACKAGE_NAME=com.bailgada.jodi
 export PLAY_SERVICE_ACCOUNT_JSON=/path/play-service-account.json
 
+# उत्पादन: खरा SMS गेटवे (APP_OTP_DEV_MODE=false असताना वापरला जातो)
+export APP_OTP_DEV_MODE=false
+export APP_SMS_URL=https://sms-gateway.example.com/api/send
+export APP_SMS_API_KEY=xxxxxxxx
+export APP_SMS_SENDER=BAILGADA
+export APP_SMS_TEMPLATE='तुमचा बैलगाडा जोडी OTP: %s'
+export APP_OTP_MAX_PER_WINDOW=5               # दर-मर्यादा: 15 मिनिटांत जास्तीत जास्त OTP
+export APP_OTP_WINDOW_MINUTES=15
+
 mvn spring-boot:run
 ```
-- Flyway स्क्रीमा स्वतः तयार करते (`src/main/resources/db/migration`).
+- Flyway स्कीमा स्वतः तयार करते (`src/main/resources/db/migration`).
 - Swagger: `http://localhost:8080/swagger-ui.html`
+- Health/मॉनिटरिंग: `http://localhost:8080/actuator/health`, `/actuator/info`
 - उत्पादनात HTTPS (रीव्हर्स प्रॉक्सी) + रोज PostgreSQL बॅकअप लावा.
+
+### डोकर
+```bash
+docker build -t bailgada-backend ./backend
+docker run -p 8080:8080 -e DB_URL=jdbc:postgresql://host:5432/bailgada \
+  -e DB_USER=bailgada -e DB_PASSWORD=change-me -e APP_JWT_SECRET=... bailgada-backend
+```
 
 ## २. अँड्रॉइड अ‍ॅप चालवणे
 
@@ -82,14 +99,27 @@ flutter run --dart-define=API_BASE=http://10.0.2.2:8080
 | बैल | `POST/PUT /api/bulls`, `GET /api/bulls/mine`, `POST /api/bulls/{id}/photos` |
 | जोडीदार | `GET /api/matching/deck`, `POST /swipe`, `GET /matches`, `POST /contact/{id}`, `GET/PUT /preference` |
 | सदस्यता | `GET /api/billing/plans`, `/status`, `POST /verify` |
-| Admin | `POST /api/admin/premium`, `/announcements`, `/competitions`, `GET /reports` |
-| सार्वजनिक | `GET /api/public/languages`, `/competitions`, `/privacy-policy` |
+| Admin | `POST /api/admin/premium`, `/announcements`, `/competitions`, `/users/{id}/block`, `/users/{id}/approval`, `GET /reports`, `/approvals`, `/user-reports` |
+| तक्रार | `POST /api/reports` (युजर) · `GET/POST /api/admin/user-reports` (Admin) |
+| सार्वजनिक | `GET /api/public/languages`, `/competitions`, `/privacy-policy`, `/terms` |
+
+## भाषा
+ॲप फक्त **मराठी, हिंदी व इंग्रजी** समर्थित आहे (`AppLocalizations.supportedLocales`).
+
+## CI (GitHub Actions)
+`.github/workflows/ci.yml` — प्रत्येक push/PR वर बॅकएंड `mvn verify` व मोबाइल `flutter analyze` चालते.
+
+## चाचण्या
+```bash
+cd backend && mvn test
+```
 
 ## नैतिक मर्यादा
 सट्टा, पैज व प्राण्यांवरील क्रूरता निषिद्ध; ॲपमध्ये अशी सुविधा नाही.
 
 ## पुढील पायऱ्या (उत्पादनापूर्वी आवश्यक)
-- खरा SMS गेटवे (OTP) — `SmsService` ची अंमलबजावणी बदला.
-- Firebase `google-services.json`, Play सेवा खाती व खरे प्लॅन आयडी.
-- रोज PostgreSQL बॅकअप, लॉग/मॉनिटरिंग, दर-मर्यादा (rate limit).
-- एकक व समाकलन चाचण्या; लोड चाचणी.
+- ~~खरा SMS गेटवे (OTP)~~ ✅ `HttpSmsService` (env-आधारित) + OTP दर-मर्यादा जोडली.
+- ~~लॉग/मॉनिटरिंग व दर-मर्यादा~~ ✅ Spring Actuator (health/info) + OTP rate limit.
+- ~~एकक चाचण्या~~ ✅ `mvn test` (JwtService, BullMapper/गोपनीयता, अंतर).
+- Firebase `google-services.json`, Play सेवा खाती व खरे प्लॅन/उत्पादन आयडी (Play Console).
+- रोज PostgreSQL बॅकअप; लोड व समाकलन चाचणी.

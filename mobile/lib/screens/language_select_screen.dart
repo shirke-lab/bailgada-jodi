@@ -11,9 +11,6 @@ class LanguageSelectScreen extends StatelessWidget {
 
   static const _languages = [
     ['mr', 'मराठी'], ['hi', 'हिंदी'], ['en', 'English'],
-    ['bn', 'বাংলা'], ['ta', 'தமிழ்'], ['te', 'తెలుగు'],
-    ['kn', 'ಕನ್ನಡ'], ['gu', 'ગુજરાતી'], ['ml', 'മലയാളം'],
-    ['pa', 'ਪੰਜਾਬੀ'], ['or', 'ଓଡ଼ିଆ'],
   ];
 
   @override

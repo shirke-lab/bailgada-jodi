@@ -27,7 +27,7 @@ public class UserService {
         OwnerProfile owner = ownerProfileRepository.findByUserId(userId).orElse(null);
         return new UserDtos.ProfileResponse(
                 user.getId(), user.getMobile(), user.getRole(), user.getFullName(),
-                user.getPreferredLanguage(),
+                user.getPreferredLanguage(), user.isApproved(),
                 owner == null ? null : owner.getName(),
                 owner == null ? null : owner.getVillage(),
                 owner == null ? null : owner.getAddress(),

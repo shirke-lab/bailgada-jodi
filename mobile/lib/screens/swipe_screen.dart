@@ -4,7 +4,10 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import '../providers/app_state.dart';
+import '../services/analytics_service.dart';
+import '../services/contact_actions.dart';
 import '../widgets/bull_card_view.dart';
+import '../widgets/report_dialog.dart';
 
 /// जोडीदार शोध — Tinder सारखे कार्ड स्वाइप.
 class SwipeScreen extends StatefulWidget {
@@ -67,7 +70,9 @@ class _SwipeScreenState extends State<SwipeScreen> {
         'liked': liked,
       });
       final result = SwipeResult.fromJson(res);
+      AnalyticsService.log('swipe', {'liked': liked ? 1 : 0});
       if (result.matched && mounted) {
+        AnalyticsService.log('match');
         _showMatchDialog(result);
       }
     } catch (e) {
@@ -77,6 +82,8 @@ class _SwipeScreenState extends State<SwipeScreen> {
   }
 
   void _showMatchDialog(SwipeResult r) {
+    final t = AppLocalizations.of(context);
+    final d = r.detail;
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -84,13 +91,48 @@ class _SwipeScreenState extends State<SwipeScreen> {
           Icon(Icons.celebration, color: Colors.orange), SizedBox(width: 8),
           Text('जोडी जमली!'),
         ]),
-        content: Text(r.detail == null
-            ? 'दोघांची पसंती जुळली. संपूर्ण माहिती व संपर्कासाठी सदस्यता घ्या.'
-            : 'मालक: ${r.detail!.ownerName ?? ''}\n'
-              'मोबाईल: ${r.detail!.mobile ?? 'मालकाने संमती दिली नाही'}\n'
-              'पत्ता: ${r.detail!.address ?? ''}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(d == null
+                  ? 'दोघांची पसंती जुळली. संपूर्ण माहिती व संपर्कासाठी सदस्यता घ्या.'
+                  : 'मालक: ${d.ownerName ?? ''}\n'
+                    'मोबाईल: ${d.mobile ?? t.t('contact_unavailable')}\n'
+                    'पत्ता: ${d.address ?? ''}'),
+              if (d != null) ...[
+                const SizedBox(height: 12),
+                Row(children: [
+                  IconButton(
+                    icon: const Icon(Icons.call, color: Colors.green),
+                    tooltip: t.t('call'),
+                    onPressed: () => ContactActions.call(context, d.mobile),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.map, color: Colors.blue),
+                    tooltip: t.t('map'),
+                    onPressed: () => ContactActions.openMap(context, d.exactLat, d.exactLng),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.share, color: Colors.teal),
+                    tooltip: t.t('share'),
+                    onPressed: () => ContactActions.share(context,
+                        'बैलगाडा जोडी — जोडी जमली! बैल #${d.id}'),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.flag_outlined, color: Colors.grey, size: 20),
+                    tooltip: t.t('report'),
+                    onPressed: () => showReportDialog(context, 'BULL', d.id),
+                  ),
+                ]),
+              ],
+            ],
+          ),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('ठीक')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t.t('cancel'))),
         ],
       ),
     );

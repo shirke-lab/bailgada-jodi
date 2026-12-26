@@ -30,6 +30,10 @@ public class OtpService {
     private int ttlMinutes;
     @Value("${app.otp.max-attempts:5}")
     private int maxAttempts;
+    @Value("${app.otp.max-per-window:5}")
+    private int maxPerWindow;
+    @Value("${app.otp.window-minutes:15}")
+    private int windowMinutes;
 
     public OtpService(OtpRepository repository, PasswordEncoder passwordEncoder, SmsService smsService) {
         this.repository = repository;
@@ -39,6 +43,13 @@ public class OtpService {
 
     @Transactional
     public void issue(String mobile, OtpPurpose purpose) {
+        // दर-मर्यादा: ठराविक कालावधीत जास्त विनंत्या रोखा (SMS खर्च व गैरवापर टाळण्यासाठी).
+        long recent = repository.countByMobileAndCreatedAtAfter(
+                mobile, Instant.now().minus(windowMinutes, ChronoUnit.MINUTES));
+        if (recent >= maxPerWindow) {
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS,
+                    "खूप OTP विनंत्या झाल्या. काही वेळाने पुन्हा प्रयत्न करा.");
+        }
         String otp = generate();
         OtpRequest req = new OtpRequest();
         req.setMobile(mobile);
