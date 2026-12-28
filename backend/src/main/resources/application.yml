@@ -53,7 +53,7 @@ app:
     url: ${APP_SMS_URL:}
     api-key: ${APP_SMS_API_KEY:}
     sender: ${APP_SMS_SENDER:BAILGADA}
-    template: ${APP_SMS_TEMPLATE:तुमचा बैलगाडा जोडी OTP: %s}
+    template: '${APP_SMS_TEMPLATE:तुमचा बैलगाडा जोडी OTP: %s}'
   storage:
     # बैलांचे फोटो फाइल सिस्टमवर; DB मध्ये फक्त लिंक
     root-dir: ${APP_STORAGE_DIR:/var/lib/bailgada/uploads}
