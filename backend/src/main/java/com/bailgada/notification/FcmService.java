@@ -6,6 +6,7 @@ import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.Notification;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -20,7 +21,7 @@ public class FcmService {
 
     private final FirebaseApp firebaseApp;
 
-    public FcmService(FirebaseApp firebaseApp) {
+    public FcmService(@Nullable FirebaseApp firebaseApp) {
         this.firebaseApp = firebaseApp;
     }
 
