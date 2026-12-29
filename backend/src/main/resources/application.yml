@@ -50,9 +50,14 @@ app:
     dev-mode: ${APP_OTP_DEV_MODE:true}
   sms:
     # खरा SMS गेटवे (app.otp.dev-mode=false असल्यास वापरला जातो). सर्व env वरून.
+    # provider: generic (खालील HTTP स्वरूप) किंवा fast2sms (भारत — स्वस्त OTP)
+    provider: ${APP_SMS_PROVIDER:generic}
     url: ${APP_SMS_URL:}
     api-key: ${APP_SMS_API_KEY:}
     sender: ${APP_SMS_SENDER:BAILGADA}
+    # Fast2SMS साठी रूट; "otp" = Fast2SMS चा तयार टेम्पलेट "Your OTP: {#var#}"
+    route: ${APP_SMS_ROUTE:otp}
+    # मूल्यात ": " असल्याने YAML त्रुटी टाळण्यासाठी एकल-अवतरण चिन्हांत ठेवले आहे.
     template: '${APP_SMS_TEMPLATE:तुमचा बैलगाडा जोडी OTP: %s}'
   storage:
     # बैलांचे फोटो फाइल सिस्टमवर; DB मध्ये फक्त लिंक

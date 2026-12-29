@@ -1,7 +1,19 @@
+import java.util.Properties
+import java.io.FileInputStream
+
 plugins {
     id("com.android.application")
     // Flutter Gradle प्लगइन Android व Kotlin प्लगइननंतरच लागू करावे.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// android/key.properties असल्यास त्यातून release keystore वाचला जातो.
+// नसल्यास (स्थानिक डेव्ह) debug स्वाक्षरीवर पडतो — त्यामुळे build कधीही फसत नाही.
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+val hasReleaseKey = keystorePropertiesFile.exists()
+if (hasReleaseKey) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
 android {
@@ -24,10 +36,26 @@ android {
         multiDexEnabled = true
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+                storeFile = file(keystoreProperties["storeFile"] as String)
+                storePassword = keystoreProperties["storePassword"] as String
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // डेव्ह-स्वाक्षरी; Play Store साठी key.properties + स्वतःचा keystore वापरा.
-            signingConfig = signingConfigs.getByName("debug")
+            // स्थिर release keystore असल्यास त्याने स्वाक्षरी — जुन्या ॲपवर थेट अपडेट होते.
+            // नसल्यास debug वर पडतो (फक्त स्थानिक चाचणीसाठी; असे APK वितरित करू नका).
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

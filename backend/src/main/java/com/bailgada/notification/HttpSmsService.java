@@ -4,7 +4,7 @@ import com.bailgada.common.BusinessException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -21,7 +21,7 @@ import java.util.Map;
  * हेडर: Authorization: Bearer &lt;api-key&gt;
  */
 @Service
-@ConditionalOnProperty(name = "app.otp.dev-mode", havingValue = "false")
+@ConditionalOnExpression("'${app.otp.dev-mode:true}' == 'false' and '${app.sms.provider:generic}' == 'generic'")
 public class HttpSmsService implements SmsService {
 
     private static final Logger log = LoggerFactory.getLogger(HttpSmsService.class);

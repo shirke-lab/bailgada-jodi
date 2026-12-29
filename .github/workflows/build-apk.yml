@@ -42,6 +42,27 @@ jobs:
         working-directory: mobile
         run: flutter test
 
+      - name: Release keystore तयार करा
+        working-directory: mobile/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        # Secrets सेट असल्यासच; नाहीतर debug स्वाक्षरीवर build होते.
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "KEYSTORE_BASE64 सेट नाही — debug स्वाक्षरीवर build होईल."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > app/bailgada-release.jks
+          cat > key.properties <<EOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=bailgada-release.jks
+          EOF
+
       - name: Build release APK
         working-directory: mobile
         # API_BASE: repo Variable सेट असल्यास तो वापरला जातो (क्लाउड सर्व्हर); नाहीतर एम्युलेटर-डिफॉल्ट

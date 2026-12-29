@@ -36,8 +36,12 @@ mvn spring-boot:run
 #### उत्पादन सेटिंग्ज (स्थानिक चाचणीसाठी आवश्यक नाही)
 ```bash
 export APP_OTP_DEV_MODE=false
+export APP_SMS_PROVIDER=fast2sms          # generic | fast2sms
+# --- Fast2SMS (भारत — स्वस्त OTP) ---
+export APP_SMS_API_KEY=xxxxxxxx           # Fast2SMS खात्यातील Authorization Key
+export APP_SMS_ROUTE=otp                  # "otp" = तयार टेम्पलेट "Your OTP: {#var#}"
+# --- किंवा सर्वसाधारण HTTP गेटवे (provider=generic) ---
 export APP_SMS_URL=https://sms-gateway.example.com/api/send
-export APP_SMS_API_KEY=xxxxxxxx
 export APP_SMS_SENDER=BAILGADA
 export APP_SMS_TEMPLATE='तुमचा बैलगाडा जोडी OTP: %s'
 export APP_OTP_MAX_PER_WINDOW=5               # दर-मर्यादा: 15 मिनिटांत जास्तीत जास्त OTP
