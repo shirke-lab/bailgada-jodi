@@ -13,7 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * खरा SMS गेटवे (HTTP API). app.otp.dev-mode=false असल्यास हा वापरला जातो.
+ * खरा SMS गेटवे (HTTP API). app.otp.dev-mode=false आणि provider=fast2sms नसल्यास हा वापरला जातो.
  * गेटवेचा पत्ता, किल्ली व साहाय्यक मजकूर env वरून दिले जातात — कोडमध्ये गुप्त माहिती नको.
  *
  *   APP_SMS_URL, APP_SMS_API_KEY, APP_SMS_SENDER, APP_SMS_TEMPLATE
@@ -21,7 +21,7 @@ import java.util.Map;
  * हेडर: Authorization: Bearer &lt;api-key&gt;
  */
 @Service
-@ConditionalOnExpression("'${app.otp.dev-mode:true}' == 'false' and '${app.sms.provider:generic}' == 'generic'")
+@ConditionalOnExpression("!('${app.otp.dev-mode:true}'.trim().equalsIgnoreCase('true')) and !('${app.sms.provider:generic}'.trim().equalsIgnoreCase('fast2sms'))")
 public class HttpSmsService implements SmsService {
 
     private static final Logger log = LoggerFactory.getLogger(HttpSmsService.class);
@@ -41,6 +41,7 @@ public class HttpSmsService implements SmsService {
         this.sender = sender;
         this.template = template;
         this.restClient = RestClient.builder().build();
+        log.info("SMS provider = generic (URL {})", url == null || url.isBlank() ? "सेट केलेला नाही" : url);
     }
 
     @Override

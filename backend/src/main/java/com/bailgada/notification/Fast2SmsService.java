@@ -24,7 +24,7 @@ import java.util.Map;
  *      body  : route=otp, variables_values=&lt;otp&gt;, numbers=&lt;mobile&gt;
  */
 @Service
-@ConditionalOnExpression("'${app.otp.dev-mode:true}' == 'false' and '${app.sms.provider:generic}' == 'fast2sms'")
+@ConditionalOnExpression("!('${app.otp.dev-mode:true}'.trim().equalsIgnoreCase('true')) and '${app.sms.provider:generic}'.trim().equalsIgnoreCase('fast2sms')")
 public class Fast2SmsService implements SmsService {
 
     private static final Logger log = LoggerFactory.getLogger(Fast2SmsService.class);
@@ -41,6 +41,7 @@ public class Fast2SmsService implements SmsService {
         this.apiKey = apiKey;
         this.route = route;
         this.restClient = RestClient.builder().build();
+        log.info("SMS provider = fast2sms (route={})", route);
     }
 
     @Override

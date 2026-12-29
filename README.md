@@ -88,9 +88,15 @@ docker run -p 8080:8080 -e DB_URL=jdbc:postgresql://host:5432/bailgada \
 | `DB_USER` | `<neon-user>` |
 | `DB_PASSWORD` | `<neon-password>` |
 | `APP_JWT_SECRET` | ४८ बाइट रँडम (उदा. `openssl rand -base64 48`) |
-| `APP_OTP_DEV_MODE` | `true` (चाचणीसाठी) |
+| `APP_OTP_DEV_MODE` | `true` (चाचणीसाठी) / `false` (खरा SMS) |
+| `APP_SMS_PROVIDER` | `fast2sms` (खरा SMS साठी) — `false` असेल तरच लागते |
+| `APP_SMS_API_KEY` | Fast2SMS खात्यातील Authorization Key |
+| `APP_SMS_ROUTE` | `otp` |
 | `APP_ADMIN_MOBILE` | `7774998824` |
 | `APP_ADMIN_PASSWORD` | `Shirke@96` |
+
+> **महत्त्वाचे:** `APP_OTP_DEV_MODE` चे मूल्य **नेमके** `true` किंवा `false` असावे (कोट्स/मोकळी जागा नको).
+> `false` ठेवल्यास `APP_SMS_PROVIDER` सह `APP_SMS_API_KEY` देणे आवश्यक, नाहीतर OTP पाठवता येणार नाही.
 
 4. **Deploy** → लॉगमध्ये Flyway migrations दिसतील (टेबल्स तयार + Admin नोंद). `railway.json` मुळे healthcheck `/actuator/health` वापरला जातो.
 5. **Settings → Networking → Generate Domain** → मिळेल `https://xxxx.up.railway.app`.
