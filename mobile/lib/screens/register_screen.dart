@@ -22,7 +22,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _taluka = TextEditingController();
   final _pincode = TextEditingController();
   final _address = TextEditingController();
-  String _role = 'OWNER';
   bool _otpSent = false;
 
   Future<void> _sendOtp() async {
@@ -44,7 +43,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         'mobile': _mobile.text.trim(),
         'otp': _otp.text.trim(),
         'password': _password.text,
-        'role': _role,
+        'role': 'OWNER',
         'fullName': _name.text.trim(),
         'preferredLanguage': context.read<AppState>().languageCode,
         'name': _name.text.trim(),
