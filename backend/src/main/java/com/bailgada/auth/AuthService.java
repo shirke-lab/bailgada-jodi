@@ -72,8 +72,6 @@ public class AuthService {
         user.setFullName(req.fullName());
         user.setPreferredLanguage(req.preferredLanguage() == null ? "mr" : req.preferredLanguage());
         user.setMobileVerified(true);
-        // डॉक्टर खाती Admin मंजुरीच्या प्रतीक्षेत; मालक लगेच मंजूर.
-        user.setApproved(role != Role.DOCTOR);
         userRepository.save(user);
 
         if (role == Role.OWNER) {
@@ -96,10 +94,6 @@ public class AuthService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "चुकीचा मोबाईल किंवा पासवर्ड"));
         if (user.isBlocked()) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "तुमचे खाते ब्लॉक केले आहे");
-        }
-        if (!user.isApproved()) {
-            throw new BusinessException(HttpStatus.FORBIDDEN,
-                    "तुमचे खाते Admin मंजुरीच्या प्रतीक्षेत आहे");
         }
         if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
             throw new BusinessException(HttpStatus.UNAUTHORIZED, "चुकीचा मोबाईल किंवा पासवर्ड");

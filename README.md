@@ -154,12 +154,11 @@ flutter run --dart-define=API_BASE=http://10.0.2.2:8080
 | जोडीदार | `GET /api/matching/deck`, `POST /swipe`, `GET /matches`, `POST /contact/{id}`, `GET/PUT /preference` |
 | सदस्यता | `GET /api/billing/plans`, `/status`, `POST /verify` |
 | खरेदी-विक्री | `GET /api/sales`, `GET /sales/mine`, `GET /sales/{id}`, `POST /sales`, `DELETE /sales/{id}`, `POST /sales/{id}/sold?sold=` |
-| डॉक्टर | `GET/POST /api/doctor/advice` |
 | Admin | `POST /api/admin/premium`, `DELETE /premium/{userId}`, `/announcements`, `/competitions`, `GET/POST /api/admin/plans`, `PUT /plans/{id}` |
-| Admin व्यवस्थापन | `GET /api/admin/reports`, `/users`, `/approvals`, `/contact-logs`, `POST /users/{id}/block`, `POST /users/{id}/approval` |
+| Admin व्यवस्थापन | `GET /api/admin/reports`, `/users`, `/contact-logs`, `POST /users/{id}/block` |
 | Admin विक्री मंजुरी | `GET /api/admin/sales?status=`, `POST /sales/{id}/approval` |
 | तक्रार | `POST /api/reports` (युजर) · `GET/POST /api/admin/user-reports` (Admin) |
-| सार्वजनिक | `GET /api/public/languages`, `/competitions`, `/announcements`, `/advice`, `/app-update`, `/privacy-policy`, `/terms` |
+| सार्वजनिक | `GET /api/public/languages`, `/competitions`, `/announcements`, `/app-update`, `/privacy-policy`, `/terms` |
 
 ## भाषा
 ॲप **मराठी, हिंदी, इंग्रजी व ७ इतर भारतीय भाषा** (तमिळ, तेलुगू, कन्नड, गुजराती, बंगाली, पंजाबी, मल्याळम) समर्थित करते.
@@ -187,10 +186,9 @@ cd backend && mvn test
 - ~~लॉग/मॉनिटरिंग व दर-मर्यादा~~ ✅ Spring Actuator (health/info) + OTP rate limit.
 - ~~एकक चाचण्या~~ ✅ `mvn test` (JwtService, BullMapper/गोपनीयता, अंतर).
 - ~~खरेदी-विक्री~~ ✅ दोन-स्तरीय DTO (कार्ड/तपशील), Admin मंजुरी, "विकला गेला".
-- ~~डॉक्टर सल्ले~~ ✅ `/api/doctor/advice` + सार्वजनिक वाचन.
 - ~~बहुभाषा~~ ✅ १० भारतीय भाषा, सेटिंग्जमधून बदल.
 - ~~अॅप अपडेट तपासणी~~ ✅ `GET /api/public/app-update`.
-- ~~Admin पॅनेल~~ ✅ अहवाल, युजर/ब्लॉक, खाते मंजुरी, विक्री मंजुरी, तक्रारी, प्लॅन, संपर्क अहवाल.
+- ~~Admin पॅनेल~~ ✅ अहवाल, युजर/ब्लॉक, विक्री मंजुरी, तक्रारी, प्लॅन, संपर्क अहवाल.
 
 ## उत्पादनापूर्वी अजून आवश्यक
 - Firebase `google-services.json`, Play सेवा खाती व खरे प्लॅन/उत्पादन आयडी (Play Console).

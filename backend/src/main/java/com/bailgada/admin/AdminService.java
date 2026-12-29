@@ -80,29 +80,6 @@ public class AdminService {
         userRepository.save(user);
     }
 
-    /** Admin मंजुरीच्या प्रतीक्षेतील खाती (डॉक्टर इ.). */
-    @Transactional(readOnly = true)
-    public List<AdminDtos.PendingApprovalView> pendingApprovals() {
-        return userRepository.findByApprovedFalseOrderByCreatedAtAsc().stream()
-                .map(u -> new AdminDtos.PendingApprovalView(
-                        u.getId(), u.getMobile(), u.getRole().name(), u.getFullName(),
-                        u.getCreatedAt() == null ? null : u.getCreatedAt().toString()))
-                .toList();
-    }
-
-    /** खाते मंजूर करणे किंवा मंजुरी रद्द करणे. */
-    @Transactional
-    public void setApproved(Long userId, boolean approved) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new BusinessException("वापरकर्ता सापडला नाही"));
-        user.setApproved(approved);
-        userRepository.save(user);
-        if (approved) {
-            fcmService.sendToToken(user.getFcmToken(), "खाते मंजूर",
-                    "तुमचे खाते मंजूर झाले आहे. आता लॉगिन करू शकता.");
-        }
-    }
-
     /** घोषणा तयार करणे; हवे असल्यास सर्वांना नोटिफिकेशन. */
     @Transactional
     public void publishAnnouncement(Long adminId, AdminDtos.AnnouncementRequest req) {
@@ -180,13 +157,13 @@ public class AdminService {
                 .toList();
     }
 
-    /** सर्व वापरकर्ते (ब्लॉक/मंजुरीसाठी). */
+    /** सर्व वापरकर्ते (ब्लॉकसाठी). */
     @Transactional(readOnly = true)
     public List<AdminDtos.AdminUserView> listUsers() {
         return userRepository.findAllByOrderByCreatedAtDesc().stream()
                 .map(u -> new AdminDtos.AdminUserView(
                         u.getId(), u.getMobile(), u.getRole().name(), u.getFullName(),
-                        u.isBlocked(), u.isApproved(),
+                        u.isBlocked(),
                         u.getCreatedAt() == null ? null : u.getCreatedAt().toString()))
                 .toList();
     }

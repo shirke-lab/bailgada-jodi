@@ -20,9 +20,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findByRoleAndBlockedFalse(Role role);
 
-    /** Admin मंजुरीच्या प्रतीक्षेत असलेली खाती. */
-    List<User> findByApprovedFalseOrderByCreatedAtAsc();
-
     /** Admin व्यवस्थापनासाठी — सर्व वापरकर्ते (नवीनतम आधी). */
     List<User> findAllByOrderByCreatedAtDesc();
 }

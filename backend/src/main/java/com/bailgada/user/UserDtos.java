@@ -10,7 +10,6 @@ public final class UserDtos {
 
     public record ProfileResponse(
             Long id, String mobile, Role role, String fullName, String preferredLanguage,
-            boolean approved,
             String name, String village, String address, String pincode,
             String district, String taluka) {
     }

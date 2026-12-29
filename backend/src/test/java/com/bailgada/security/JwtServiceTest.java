@@ -27,7 +27,7 @@ class JwtServiceTest {
 
     @Test
     void refreshTokenHasRefreshType() {
-        String token = jwt.generateRefreshToken(7L, "DOCTOR");
+        String token = jwt.generateRefreshToken(7L, "OWNER");
         Claims claims = jwt.parse(token);
         assertEquals("7", claims.getSubject());
         assertEquals("refresh", claims.get("type", String.class));

@@ -37,20 +37,6 @@ public class AdminController {
         return ApiResponse.ok(req.blocked() ? "युजर ब्लॉक केले" : "युजर अनब्लॉक केले", null);
     }
 
-    /** मंजुरीच्या प्रतीक्षेतील खाती. */
-    @GetMapping("/approvals")
-    public ApiResponse<List<AdminDtos.PendingApprovalView>> approvals() {
-        return ApiResponse.ok(adminService.pendingApprovals());
-    }
-
-    /** खाते मंजूर करणे / मंजुरी रद्द करणे. */
-    @PostMapping("/users/{userId}/approval")
-    public ApiResponse<Void> approve(@PathVariable Long userId,
-                                     @RequestBody AdminDtos.ApprovalRequest req) {
-        adminService.setApproved(userId, req.approved());
-        return ApiResponse.ok(req.approved() ? "खाते मंजूर केले" : "मंजुरी रद्द केली", null);
-    }
-
     @PostMapping("/announcements")
     public ApiResponse<Void> announce(@RequestBody AdminDtos.AnnouncementRequest req) {
         adminService.publishAnnouncement(SecurityUtils.currentUserId(), req);
@@ -67,7 +53,7 @@ public class AdminController {
         return ApiResponse.ok(adminService.report());
     }
 
-    /** सर्व वापरकर्ते (ब्लॉक/मंजुरीसाठी). */
+    /** सर्व वापरकर्ते (ब्लॉकसाठी). */
     @GetMapping("/users")
     public ApiResponse<List<AdminDtos.AdminUserView>> users() {
         return ApiResponse.ok(adminService.listUsers());

@@ -31,7 +31,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       setState(() => _otpSent = true);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('OTP पाठवला (डेव्ह मोडमध्ये सर्व्हर लॉगमध्ये)')));
+            const SnackBar(content: Text('OTP पाठवला')));
       }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -80,15 +80,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   decoration: InputDecoration(labelText: t.t('otp'))),
               TextField(controller: _password, obscureText: true,
                   decoration: InputDecoration(labelText: t.t('password'))),
-              const SizedBox(height: 12),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'OWNER', label: Text('मालक')),
-                  ButtonSegment(value: 'DOCTOR', label: Text('डॉक्टर')),
-                ],
-                selected: {_role},
-                onSelectionChanged: (s) => setState(() => _role = s.first),
-              ),
               const SizedBox(height: 12),
               TextField(controller: _name, decoration: const InputDecoration(labelText: 'नाव')),
               TextField(controller: _village, decoration: const InputDecoration(labelText: 'गाव')),

@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../providers/app_state.dart';
 
-/// Admin पॅनेल — अहवाल, युजर/ब्लॉक, मंजुरी, विक्री मंजुरी, तक्रारी,
+/// Admin पॅनेल — अहवाल, युजर/ब्लॉक, विक्री मंजुरी, तक्रारी,
 /// प्रीमियम, घोषणा, स्पर्धा, प्लॅन व संपर्क अहवाल.
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -16,7 +16,6 @@ class AdminScreen extends StatefulWidget {
 class _AdminScreenState extends State<AdminScreen> {
   AdminReport? _report;
   List<AdminUser> _users = [];
-  List<PendingApproval> _approvals = [];
   List<SaleItem> _sales = [];
   List<UserReport> _reports = [];
   List<ContactLog> _contacts = [];
@@ -35,7 +34,6 @@ class _AdminScreenState extends State<AdminScreen> {
       final results = await Future.wait([
         api.get('/api/admin/reports'),
         api.get('/api/admin/users'),
-        api.get('/api/admin/approvals'),
         api.get('/api/admin/sales?status=PENDING'),
         api.get('/api/admin/user-reports?status=OPEN'),
         api.get('/api/admin/contact-logs'),
@@ -44,11 +42,10 @@ class _AdminScreenState extends State<AdminScreen> {
       setState(() {
         _report = AdminReport.fromJson(results[0] as Map<String, dynamic>);
         _users = (results[1] as List).map((e) => AdminUser.fromJson(e)).toList();
-        _approvals = (results[2] as List).map((e) => PendingApproval.fromJson(e)).toList();
-        _sales = (results[3] as List).map((e) => SaleItem.fromJson(e)).toList();
-        _reports = (results[4] as List).map((e) => UserReport.fromJson(e)).toList();
-        _contacts = (results[5] as List).map((e) => ContactLog.fromJson(e)).toList();
-        _plans = (results[6] as List).map((e) => AdminPlan.fromJson(e)).toList();
+        _sales = (results[2] as List).map((e) => SaleItem.fromJson(e)).toList();
+        _reports = (results[3] as List).map((e) => UserReport.fromJson(e)).toList();
+        _contacts = (results[4] as List).map((e) => ContactLog.fromJson(e)).toList();
+        _plans = (results[5] as List).map((e) => AdminPlan.fromJson(e)).toList();
         _loading = false;
       });
     } catch (e) {
@@ -124,18 +121,6 @@ class _AdminScreenState extends State<AdminScreen> {
       await context.read<AppState>().api.post(
           '/api/admin/users/${u.id}/block', {'blocked': !u.blocked});
       _snack(u.blocked ? 'अनब्लॉक केले' : 'ब्लॉक केले');
-      await _loadAll();
-    } catch (e) {
-      _snack(e.toString());
-    }
-  }
-
-  // ── खाते मंजुरी ─────────────────────────────────────────────
-  Future<void> _setApproval(int userId, bool approved) async {
-    try {
-      await context.read<AppState>().api.post(
-          '/api/admin/users/$userId/approval', {'approved': approved});
-      _snack(approved ? 'मंजूर केले' : 'मंजुरी रद्द केली');
       await _loadAll();
     } catch (e) {
       _snack(e.toString());
@@ -299,14 +284,13 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 6,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Admin'),
           bottom: const TabBar(isScrollable: true, tabs: [
             Tab(text: 'अहवाल'),
             Tab(text: 'युजर'),
-            Tab(text: 'मंजुरी'),
             Tab(text: 'विक्री'),
             Tab(text: 'तक्रारी'),
             Tab(text: 'संपर्क'),
@@ -317,7 +301,6 @@ class _AdminScreenState extends State<AdminScreen> {
             : TabBarView(children: [
                 _reportTab(),
                 _usersTab(),
-                _approvalsTab(),
                 _salesTab(),
                 _reportsTab(),
                 _contactsTab(),
@@ -407,7 +390,7 @@ class _AdminScreenState extends State<AdminScreen> {
             child: ListTile(
               title: Text('${u.fullName ?? ''} • ${u.mobile}'),
               subtitle: Text('${u.role} • #${u.id}'
-                  '${u.approved ? '' : ' • मंजुरी बाकी'}${u.blocked ? ' • ब्लॉक' : ''}'),
+                  '${u.blocked ? ' • ब्लॉक' : ''}'),
               trailing: u.role == 'ADMIN'
                   ? null
                   : IconButton(
@@ -416,33 +399,6 @@ class _AdminScreenState extends State<AdminScreen> {
                       tooltip: u.blocked ? 'अनब्लॉक' : 'ब्लॉक',
                       onPressed: () => _toggleBlock(u),
                     ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  // ── मंजुरी टॅब ──────────────────────────────────────────────
-  Widget _approvalsTab() {
-    if (_approvals.isEmpty) return const Center(child: Text('मंजुरीच्या प्रतीक्षेत काही नाही.'));
-    return RefreshIndicator(
-      onRefresh: _loadAll,
-      child: ListView.builder(
-        itemCount: _approvals.length,
-        itemBuilder: (_, i) {
-          final a = _approvals[i];
-          return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: ListTile(
-              title: Text('${a.fullName ?? ''} • ${a.mobile}'),
-              subtitle: Text('${a.role} • #${a.id}'),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                IconButton(icon: const Icon(Icons.check, color: Colors.green),
-                    tooltip: 'मंजूर', onPressed: () => _setApproval(a.id, true)),
-                IconButton(icon: const Icon(Icons.close, color: Colors.red),
-                    tooltip: 'नाकार', onPressed: () => _setApproval(a.id, false)),
-              ]),
             ),
           );
         },

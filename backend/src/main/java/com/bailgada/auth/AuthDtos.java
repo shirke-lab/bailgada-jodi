@@ -19,12 +19,12 @@ public final class AuthDtos {
             @NotBlank String purpose) {
     }
 
-    /** नोंदणी (OTP पडताळल्यानंतर). Admin role परवानगी नाही. */
+    /** नोंदणी (OTP पडताळल्यानंतर). फक्त OWNER; Admin role परवानगी नाही. */
     public record RegisterRequest(
             @NotBlank @Pattern(regexp = "^[6-9]\\d{9}$", message = "वैध 10-अंकी मोबाईल द्या") String mobile,
             @NotBlank String otp,
             @NotBlank @Size(min = 8, message = "पासवर्ड किमान 8 अक्षरे") String password,
-            @NotBlank String role,                 // OWNER किंवा DOCTOR
+            @NotBlank String role,                 // फक्त OWNER
             String fullName,
             String preferredLanguage,
             // मालक प्रोफाइल (role=OWNER असल्यास)

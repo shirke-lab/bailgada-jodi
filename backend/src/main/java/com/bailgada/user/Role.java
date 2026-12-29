@@ -5,6 +5,5 @@ package com.bailgada.user;
  */
 public enum Role {
     ADMIN,
-    OWNER,   // बैल / गाडा मालक
-    DOCTOR
+    OWNER   // बैल / गाडा मालक
 }

@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 /**
- * वापरकर्ता खाते (Admin / मालक / डॉक्टर).
+ * वापरकर्ता खाते (Admin / मालक).
  */
 @Entity
 @Table(name = "users")
@@ -40,10 +40,6 @@ public class User {
     @Column(name = "mobile_verified", nullable = false)
     private boolean mobileVerified = false;
 
-    /** खाते Admin कडून मंजूर झाले आहे का (डॉक्टर खात्यांसाठी आवश्यक). */
-    @Column(nullable = false)
-    private boolean approved = true;
-
     @Column(name = "fcm_token", length = 255)
     private String fcmToken;
 
@@ -77,8 +73,6 @@ public class User {
     public void setBlocked(boolean blocked) { this.blocked = blocked; }
     public boolean isMobileVerified() { return mobileVerified; }
     public void setMobileVerified(boolean mobileVerified) { this.mobileVerified = mobileVerified; }
-    public boolean isApproved() { return approved; }
-    public void setApproved(boolean approved) { this.approved = approved; }
     public String getFcmToken() { return fcmToken; }
     public void setFcmToken(String fcmToken) { this.fcmToken = fcmToken; }
     public Instant getCreatedAt() { return createdAt; }

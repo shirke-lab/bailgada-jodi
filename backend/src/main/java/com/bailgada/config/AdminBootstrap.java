@@ -52,7 +52,6 @@ public class AdminBootstrap implements CommandLineRunner {
         if (existing != null) {
             if (existing.getRole() != Role.ADMIN) {
                 existing.setRole(Role.ADMIN);
-                existing.setApproved(true);
                 existing.setBlocked(false);
                 userRepository.save(existing);
                 log.info("विद्यमान खात्याला Admin केले: {}", adminMobile);

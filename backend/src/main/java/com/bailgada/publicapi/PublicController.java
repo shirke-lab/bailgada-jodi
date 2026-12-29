@@ -5,8 +5,6 @@ import com.bailgada.admin.AnnouncementRepository;
 import com.bailgada.admin.Competition;
 import com.bailgada.admin.CompetitionRepository;
 import com.bailgada.common.ApiResponse;
-import com.bailgada.doctor.DoctorDtos;
-import com.bailgada.doctor.DoctorService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * सार्वजनिक एंडपॉइंट — प्रायव्हसी पॉलिसी, स्पर्धा, घोषणा, डॉक्टर सल्ले, भाषा, अपडेट.
+ * सार्वजनिक एंडपॉइंट — प्रायव्हसी पॉलिसी, स्पर्धा, घोषणा, भाषा, अपडेट.
  */
 @RestController
 @RequestMapping("/api/public")
@@ -23,14 +21,11 @@ public class PublicController {
 
     private final CompetitionRepository competitionRepository;
     private final AnnouncementRepository announcementRepository;
-    private final DoctorService doctorService;
 
     public PublicController(CompetitionRepository competitionRepository,
-                            AnnouncementRepository announcementRepository,
-                            DoctorService doctorService) {
+                            AnnouncementRepository announcementRepository) {
         this.competitionRepository = competitionRepository;
         this.announcementRepository = announcementRepository;
-        this.doctorService = doctorService;
     }
 
     @Value("${app.update.android.latest-version:1.0.0}")
@@ -73,12 +68,6 @@ public class PublicController {
     @GetMapping("/announcements")
     public ApiResponse<List<Announcement>> announcements() {
         return ApiResponse.ok(announcementRepository.findAllByOrderByCreatedAtDesc());
-    }
-
-    /** डॉक्टर सल्ले / आरोग्य टिप्स. */
-    @GetMapping("/advice")
-    public ApiResponse<List<DoctorDtos.AdviceView>> advice() {
-        return ApiResponse.ok(doctorService.list());
     }
 
     /** ॲप अपडेट तपासणी — जुनी आवृत्ती असल्यास सूचना दाखवण्यासाठी. */

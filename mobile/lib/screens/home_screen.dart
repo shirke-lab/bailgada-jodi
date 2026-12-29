@@ -5,7 +5,6 @@ import '../l10n/app_localizations.dart';
 import '../providers/app_state.dart';
 import '../theme/app_theme.dart';
 import 'admin_screen.dart';
-import 'advice_screen.dart';
 import 'announcements_screen.dart';
 import 'competitions_screen.dart';
 import 'matches_screen.dart';
@@ -33,7 +32,6 @@ class HomeScreen extends StatelessWidget {
       _HomeItem(Icons.storefront, t.t('sale'), const SaleScreen()),
       _HomeItem(Icons.workspace_premium, t.t('subscription'), const SubscriptionScreen()),
       _HomeItem(Icons.emoji_events, t.t('competitions'), const CompetitionsScreen()),
-      _HomeItem(Icons.medical_services, t.t('advice'), const AdviceScreen()),
       _HomeItem(Icons.campaign, t.t('announcements'), const AnnouncementsScreen()),
       _HomeItem(Icons.person, t.t('profile'), const ProfileScreen()),
       _HomeItem(Icons.settings, t.t('settings'), const SettingsScreen()),

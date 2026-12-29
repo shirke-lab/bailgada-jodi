@@ -218,21 +218,6 @@ class SaleItem {
       );
 }
 
-/// डॉक्टर सल्ला.
-class DoctorAdvice {
-  final int id;
-  final String title;
-  final String body;
-  final String? doctorName;
-  final String? createdAt;
-  DoctorAdvice({required this.id, required this.title, required this.body,
-                this.doctorName, this.createdAt});
-  factory DoctorAdvice.fromJson(Map<String, dynamic> j) => DoctorAdvice(
-        id: j['id'] ?? 0, title: j['title'] ?? '', body: j['body'] ?? '',
-        doctorName: j['doctorName'], createdAt: j['createdAt'],
-      );
-}
-
 /// घोषणा.
 class Announcement {
   final int id;
@@ -267,28 +252,11 @@ class AdminUser {
   final String role;
   final String? fullName;
   final bool blocked;
-  final bool approved;
   AdminUser({required this.id, required this.mobile, required this.role,
-             this.fullName, required this.blocked, required this.approved});
+             this.fullName, required this.blocked});
   factory AdminUser.fromJson(Map<String, dynamic> j) => AdminUser(
         id: j['id'] ?? 0, mobile: j['mobile'] ?? '', role: j['role'] ?? 'OWNER',
         fullName: j['fullName'], blocked: j['blocked'] ?? false,
-        approved: j['approved'] ?? true,
-      );
-}
-
-/// Admin मंजुरीच्या प्रतीक्षेतील खाते (डॉक्टर इ.).
-class PendingApproval {
-  final int id;
-  final String mobile;
-  final String role;
-  final String? fullName;
-  final String? createdAt;
-  PendingApproval({required this.id, required this.mobile, required this.role,
-                   this.fullName, this.createdAt});
-  factory PendingApproval.fromJson(Map<String, dynamic> j) => PendingApproval(
-        id: j['id'] ?? 0, mobile: j['mobile'] ?? '', role: j['role'] ?? '',
-        fullName: j['fullName'], createdAt: j['createdAt'],
       );
 }
 
