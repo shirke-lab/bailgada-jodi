@@ -7,9 +7,43 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'theme/app_theme.dart';
 
-/// मूळ ॲप — थीम व स्थानिकीकरणासह.
-class BailgadaJodiApp extends StatelessWidget {
+/// मूळ ॲप — थीम, स्थानिकीकरण व सेशन-मुदत (निष्क्रियतेनंतर पुन्हा लॉगिन) यासह.
+class BailgadaJodiApp extends StatefulWidget {
   const BailgadaJodiApp({super.key});
+
+  @override
+  State<BailgadaJodiApp> createState() => _BailgadaJodiAppState();
+}
+
+class _BailgadaJodiAppState extends State<BailgadaJodiApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+    final app = context.read<AppState>();
+    if (state == AppLifecycleState.resumed) {
+      // ॲप पुन्हा उघडला — निष्क्रियता-मुदत संपली असल्यास पुन्हा लॉगिन मागितले जाईल.
+      app.checkSessionTimeout();
+      app.markActive();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      // ॲप सोडताना/पडदा बंद होताना शेवटची सक्रिय वेळ नोंदवा.
+      app.markActive();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

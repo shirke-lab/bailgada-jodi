@@ -13,8 +13,8 @@ import '../services/secure_store.dart';
 ///
 /// **स्थिती जतन (state persistence):** लॉगिन स्थिती (logged_in, role, premium,
 /// प्रोफाइल) SharedPreferences मध्ये जतन केली जाते व JWT टोकन सुरक्षित
-/// साठवणुकीत. त्यामुळे ॲप बंद करून पुन्हा उघडल्यावर वापरकर्ता लॉगिन राहतो —
-/// आधीचा दोष असा होता की नेटवर्क/प्रोफाइल त्रुटीमुळे जतन केलेले लॉगिन पुसले जात होते.
+/// साठवणुकीत. ॲप बंद करून पुन्हा उघडल्यावर वापरकर्ता लॉगिन राहतो — पण केवळ
+/// निष्क्रियता-मुदतीपर्यंत (३० मिनिटे); ती संपल्यास पुन्हा लॉगिन लागते.
 class AppState extends ChangeNotifier {
   static const _secure = FlutterSecureStorage();
 
@@ -22,6 +22,10 @@ class AppState extends ChangeNotifier {
   static const adminMobile = '7774998824';
   static const adminPassword = 'Shirke@96';
   static const adminName = 'Admin';
+
+  /// निष्क्रियता-मुदत — शेवटच्या हालचालीनंतर ३० मिनिटांनी सेशन संपते व पुन्हा लॉगिन लागते.
+  static const sessionTtl = Duration(minutes: 30);
+  static const _kLastActive = 'last_active_ms';
 
   final ApiClient api = ApiClient();
   final SecureStore store;
@@ -34,12 +38,20 @@ class AppState extends ChangeNotifier {
   String role = 'OWNER';
   Profile? profile;
 
+  /// शेवटच्या सक्रिय क्षणाची वेळ (सेशन-मुदतीसाठी).
+  DateTime? _lastActive;
+
   /// ॲप सुरू होताना जतन केलेली स्थिती लोड करणे.
   Future<void> bootstrap() async {
     final prefs = await SharedPreferences.getInstance();
     languageCode = prefs.getString('lang') ?? 'mr';
     role = prefs.getString('role') ?? 'OWNER';
     premium = prefs.getBool('premium') ?? false;
+
+    final lastActiveMs = prefs.getInt(_kLastActive);
+    _lastActive = lastActiveMs == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(lastActiveMs);
 
     // सुरक्षित साठवणुकीतून टोकन (उपलब्ध असल्यास).
     final token = await _readSecure('access_token');
@@ -50,8 +62,16 @@ class AppState extends ChangeNotifier {
 
     loggedIn = (prefs.getBool('logged_in') ?? false) ||
         (token != null && token.isNotEmpty);
+
+    // ॲप बंद असताना निष्क्रियता-मुदत (३० मिनिटे) संपली असल्यास पुन्हा लॉगिन लागेल.
+    if (loggedIn && _expired()) {
+      await logout();
+      return;
+    }
+
     if (loggedIn) {
       profile = _profileFromPrefs(prefs);
+      await markActive();
       notifyListeners();
       // टोकन असेल तरच बॅकग्राउंडमध्ये प्रोफाइल/प्रीमियम ताजे करा.
       // (नेटवर्क त्रुटीमुळे जतन केलेले लॉगिन पुसले जात नाही.)
@@ -61,6 +81,25 @@ class AppState extends ChangeNotifier {
     } else {
       notifyListeners();
     }
+  }
+
+  /// शेवटचा सक्रिय क्षण नोंदवा (लॉगिन, ॲप पुन्हा उघडणे, ॲप सोडणे इ.).
+  Future<void> markActive() async {
+    _lastActive = DateTime.now();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_kLastActive, _lastActive!.millisecondsSinceEpoch);
+  }
+
+  /// निष्क्रियता-मुदत संपली असल्यास लॉगआउट करा (पुन्हा लॉगिन लागेल).
+  Future<void> checkSessionTimeout() async {
+    if (!loggedIn) return;
+    if (_expired()) await logout();
+  }
+
+  bool _expired() {
+    final last = _lastActive;
+    if (last == null) return false;
+    return DateTime.now().difference(last) > sessionTtl;
   }
 
   Future<void> chooseLanguage(String code) async {
@@ -110,6 +149,7 @@ class AppState extends ChangeNotifier {
       preferredLanguage: languageCode,
     );
     await _persistSession();
+    await markActive();
     notifyListeners();
   }
 
@@ -125,6 +165,7 @@ class AppState extends ChangeNotifier {
     await _writeSecure('access_token', access);
     await _writeSecure('refresh_token', refresh);
     await _persistSession();
+    await markActive();
     notifyListeners();
     try {
       await loadProfile();
