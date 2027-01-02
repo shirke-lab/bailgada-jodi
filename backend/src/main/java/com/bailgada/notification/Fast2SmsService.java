@@ -1,6 +1,8 @@
 package com.bailgada.notification;
 
 import com.bailgada.common.BusinessException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +30,7 @@ import java.util.Map;
 public class Fast2SmsService implements SmsService {
 
     private static final Logger log = LoggerFactory.getLogger(Fast2SmsService.class);
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final RestClient restClient;
     private final String url;
@@ -47,10 +50,11 @@ public class Fast2SmsService implements SmsService {
     @Override
     public void sendOtp(String mobile, String otp) {
         if (apiKey == null || apiKey.isBlank()) {
-            throw new IllegalStateException("APP_SMS_API_KEY सेट केलेली नाही");
+            throw new BusinessException("OTP सेवा कॉन्फिगर केलेली नाही (APP_SMS_API_KEY सेट करा)");
         }
+        String response;
         try {
-            restClient.post()
+            response = restClient.post()
                     .uri(url)
                     .contentType(MediaType.APPLICATION_JSON)
                     .header("authorization", apiKey)
@@ -59,11 +63,47 @@ public class Fast2SmsService implements SmsService {
                             "variables_values", otp,
                             "numbers", mobile))
                     .retrieve()
-                    .toBodilessEntity();
-            log.info("Fast2SMS OTP पाठवला: {}", mobile);
+                    .body(String.class);
         } catch (Exception e) {
-            log.error("Fast2SMS पाठवता आला नाही: {}", mobile, e);
+            log.error("Fast2SMS कडे विनंती अयशस्वी: {}", mobile, e);
             throw new BusinessException("OTP पाठवता आला नाही. काही वेळाने पुन्हा प्रयत्न करा.");
+        }
+        // Fast2SMS चुकीच्या किल्लीवर/मंजुरीअभावीही HTTP 200 देतो पण {"return":false} पाठवतो —
+        // त्यामुळे प्रत्युत्तर पडताळूनच यश मानले जाते.
+        if (!isSuccess(response)) {
+            String reason = extractMessage(response);
+            log.error("Fast2SMS ने OTP नाकारला: {} -> {}", mobile, response);
+            throw new BusinessException(reason.isBlank()
+                    ? "OTP पाठवता आला नाही. पुन्हा प्रयत्न करा."
+                    : "OTP पाठवता आला नाही: " + reason);
+        }
+        log.info("Fast2SMS OTP पाठवला: {}", mobile);
+    }
+
+    /** प्रत्युत्तरात "return":true असल्यासच यश. */
+    private boolean isSuccess(String body) {
+        try {
+            return MAPPER.readTree(body).path("return").asBoolean(false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** प्रत्युत्तरातील "message" (स्ट्रिंग किंवा यादी) काढून एका ओळीत. */
+    private String extractMessage(String body) {
+        try {
+            JsonNode msg = MAPPER.readTree(body).path("message");
+            if (msg.isArray()) {
+                StringBuilder sb = new StringBuilder();
+                msg.forEach(n -> {
+                    if (sb.length() > 0) sb.append(", ");
+                    sb.append(n.asText());
+                });
+                return sb.toString();
+            }
+            return msg.asText("");
+        } catch (Exception e) {
+            return "";
         }
     }
 }

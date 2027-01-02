@@ -41,7 +41,14 @@ public class OtpService {
         this.smsService = smsService;
     }
 
-    @Transactional
+    /**
+     * OTP तयार करून जतन करणे व SMS पाठवणे.
+     *
+     * इथे जाणीवपूर्वक @Transactional वापरलेले नाही — OTP आधी स्वतंत्र व्यवहारात
+     * (repository.save ने) जतन व्हावा, आणि SMS पाठवताना त्रुटी आली तरी OTP कायम
+     * राहावा. अन्यथा SMS अयशस्वी झाल्यास संपूर्ण व्यवहार फिरल्या जाऊन OTP
+     * "तयारच होत नाही" असे होते.
+     */
     public void issue(String mobile, OtpPurpose purpose) {
         // दर-मर्यादा: ठराविक कालावधीत जास्त विनंत्या रोखा (SMS खर्च व गैरवापर टाळण्यासाठी).
         long recent = repository.countByMobileAndCreatedAtAfter(
@@ -56,7 +63,7 @@ public class OtpService {
         req.setPurpose(purpose);
         req.setOtpHash(passwordEncoder.encode(otp));
         req.setExpiresAt(Instant.now().plus(ttlMinutes, ChronoUnit.MINUTES));
-        repository.save(req);
+        repository.save(req);   // स्वतंत्र व्यवहारात लगेच जतन होतो
         smsService.sendOtp(mobile, otp);
     }
 
