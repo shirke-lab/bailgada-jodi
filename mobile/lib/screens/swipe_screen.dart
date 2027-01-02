@@ -60,6 +60,7 @@ class _SwipeScreenState extends State<SwipeScreen> {
     }
   }
 
+  /// शोध अटी — पूर्ण पानावर उघडते (वरच्या डाव्या कोपऱ्यात back arrow).
   Future<void> _openFilter() async {
     final app = context.read<AppState>();
     Map<String, dynamic> pref = {};
@@ -69,73 +70,11 @@ class _SwipeScreenState extends State<SwipeScreen> {
       _snack(e.toString());
       return;
     }
-    String? side = pref['side'];
-    String? type = pref['type'];
-    final minAge = TextEditingController(text: pref['minAge']?.toString() ?? '');
-    final maxAge = TextEditingController(text: pref['maxAge']?.toString() ?? '');
-    final district = TextEditingController(text: pref['district']?.toString() ?? '');
-    final maxKm = TextEditingController(text: pref['maxDistanceKm']?.toString() ?? '');
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('शोध अटी'),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              DropdownButtonFormField<String?>(
-                value: side,
-                decoration: const InputDecoration(labelText: 'बाजू'),
-                items: const [
-                  DropdownMenuItem(value: null, child: Text('कोणतीही')),
-                  DropdownMenuItem(value: 'LEFT', child: Text('डावी')),
-                  DropdownMenuItem(value: 'RIGHT', child: Text('उजवी')),
-                ],
-                onChanged: (v) => setD(() => side = v),
-              ),
-              TextField(controller: minAge, keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'किमान वय')),
-              TextField(controller: maxAge, keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'कमाल वय')),
-              DropdownButtonFormField<String?>(
-                value: type,
-                decoration: const InputDecoration(labelText: 'प्रकार'),
-                items: const [
-                  DropdownMenuItem(value: null, child: Text('कोणताही')),
-                  DropdownMenuItem(value: 'AADAT', child: Text('आदत')),
-                  DropdownMenuItem(value: 'DUSA', child: Text('दुसा')),
-                  DropdownMenuItem(value: 'KHOND', child: Text('खोंड')),
-                ],
-                onChanged: (v) => setD(() => type = v),
-              ),
-              TextField(controller: district, decoration: const InputDecoration(labelText: 'जिल्हा')),
-              TextField(controller: maxKm, keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'कमाल अंतर (किमी)')),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द')),
-            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('जतन करा')),
-          ],
-        ),
-      ),
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => MatchFilterScreen(pref: pref)),
     );
-    if (ok != true) return;
-    int? toInt(TextEditingController c) =>
-        c.text.trim().isEmpty ? null : int.tryParse(c.text.trim());
-    try {
-      await app.api.put('/api/matching/preference', {
-        'side': side,
-        'minAge': toInt(minAge),
-        'maxAge': toInt(maxAge),
-        'type': type,
-        'district': district.text.trim().isEmpty ? null : district.text.trim(),
-        'maxDistanceKm': toInt(maxKm),
-      });
-      await _loadDeck();
-    } catch (e) {
-      _snack(e.toString());
-    }
+    if (saved == true) await _loadDeck();
   }
 
   Future<void> _swipe(bool liked) async {
@@ -292,4 +231,120 @@ class _SwipeScreenState extends State<SwipeScreen> {
           child: Padding(padding: const EdgeInsets.all(16), child: Icon(icon, color: Colors.white, size: 32)),
         ),
       );
+}
+
+/// जोडीदार शोध अटी — पूर्ण पान. वरच्या डाव्या कोपऱ्यात back arrow (AppBar स्वयंचलित).
+class MatchFilterScreen extends StatefulWidget {
+  final Map<String, dynamic> pref;
+  const MatchFilterScreen({super.key, required this.pref});
+
+  @override
+  State<MatchFilterScreen> createState() => _MatchFilterScreenState();
+}
+
+class _MatchFilterScreenState extends State<MatchFilterScreen> {
+  String? _side;
+  String? _type;
+  late final TextEditingController _minAge;
+  late final TextEditingController _maxAge;
+  late final TextEditingController _district;
+  late final TextEditingController _maxKm;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.pref;
+    _side = p['side'] as String?;
+    _type = p['type'] as String?;
+    _minAge = TextEditingController(text: p['minAge']?.toString() ?? '');
+    _maxAge = TextEditingController(text: p['maxAge']?.toString() ?? '');
+    _district = TextEditingController(text: p['district']?.toString() ?? '');
+    _maxKm = TextEditingController(text: p['maxDistanceKm']?.toString() ?? '');
+  }
+
+  @override
+  void dispose() {
+    _minAge.dispose();
+    _maxAge.dispose();
+    _district.dispose();
+    _maxKm.dispose();
+    super.dispose();
+  }
+
+  int? _toInt(TextEditingController c) =>
+      c.text.trim().isEmpty ? null : int.tryParse(c.text.trim());
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await context.read<AppState>().api.put('/api/matching/preference', {
+        'side': _side,
+        'minAge': _toInt(_minAge),
+        'maxAge': _toInt(_maxAge),
+        'type': _type,
+        'district': _district.text.trim().isEmpty ? null : _district.text.trim(),
+        'maxDistanceKm': _toInt(_maxKm),
+      });
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('शोध अटी')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          DropdownButtonFormField<String?>(
+            value: _side,
+            decoration: const InputDecoration(labelText: 'बाजू'),
+            items: const [
+              DropdownMenuItem(value: null, child: Text('कोणतीही')),
+              DropdownMenuItem(value: 'LEFT', child: Text('डावी')),
+              DropdownMenuItem(value: 'RIGHT', child: Text('उजवी')),
+            ],
+            onChanged: (v) => setState(() => _side = v),
+          ),
+          const SizedBox(height: 12),
+          TextField(controller: _minAge, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'किमान वय')),
+          const SizedBox(height: 12),
+          TextField(controller: _maxAge, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'कमाल वय')),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String?>(
+            value: _type,
+            decoration: const InputDecoration(labelText: 'प्रकार'),
+            items: const [
+              DropdownMenuItem(value: null, child: Text('कोणताही')),
+              DropdownMenuItem(value: 'AADAT', child: Text('आदत')),
+              DropdownMenuItem(value: 'DUSA', child: Text('दुसा')),
+              DropdownMenuItem(value: 'KHOND', child: Text('खोंड')),
+            ],
+            onChanged: (v) => setState(() => _type = v),
+          ),
+          const SizedBox(height: 12),
+          TextField(controller: _district, decoration: const InputDecoration(labelText: 'जिल्हा')),
+          const SizedBox(height: 12),
+          TextField(controller: _maxKm, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'कमाल अंतर (किमी)')),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(height: 22, width: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Text('जतन करा'),
+          ),
+        ]),
+      ),
+    );
+  }
 }

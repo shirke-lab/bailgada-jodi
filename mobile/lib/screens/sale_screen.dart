@@ -45,6 +45,7 @@ class _SaleScreenState extends State<SaleScreen> with SingleTickerProviderStateM
     }
   }
 
+  /// नवीन विक्री-जाहिरात — पूर्ण पानावर उघडते (वरच्या डाव्या कोपऱ्यात back arrow).
   Future<void> _create() async {
     final api = context.read<AppState>().api;
     List<dynamic> bulls;
@@ -58,55 +59,14 @@ class _SaleScreenState extends State<SaleScreen> with SingleTickerProviderStateM
       _snack('आधी "माझे बैल" मध्ये बैल जोडा');
       return;
     }
-    int bullId = bulls.first['id'];
-    final price = TextEditingController();
-    final road = TextEditingController();
-    final note = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('नवीन विक्री-जाहिरात'),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              DropdownButtonFormField<int>(
-                value: bullId,
-                decoration: const InputDecoration(labelText: 'बैल'),
-                items: bulls
-                    .map((b) => DropdownMenuItem<int>(
-                          value: b['id'],
-                          child: Text('${b['name']} (वय ${b['age']})'),
-                        ))
-                    .toList(),
-                onChanged: (v) => setD(() => bullId = v!),
-              ),
-              TextField(controller: price, keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'किंमत (₹)')),
-              TextField(controller: road, decoration: const InputDecoration(labelText: 'रस्ता')),
-              TextField(controller: note, decoration: const InputDecoration(labelText: 'टिप्पणी (पर्यायी)')),
-            ]),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('रद्द')),
-            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('पाठवा')),
-          ],
-        ),
-      ),
+    final created = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => SaleFormScreen(bulls: bulls)),
     );
-    if (ok != true) return;
-    final rupees = double.tryParse(price.text.trim()) ?? 0;
-    try {
-      await api.post('/api/sales', {
-        'bullId': bullId,
-        'pricePaise': (rupees * 100).round(),
-        'road': road.text.trim(),
-        'note': note.text.trim(),
-      });
+    if (created == true) {
       _snack('जाहिरात Admin मंजुरीसाठी पाठवली');
       await _load();
       _tabs.animateTo(1);
-    } catch (e) {
-      _snack(e.toString());
     }
   }
 
@@ -282,5 +242,93 @@ class _SaleScreenState extends State<SaleScreen> with SingleTickerProviderStateM
       case 'REJECTED': return 'नाकारली';
       default: return 'मंजुरीच्या प्रतीक्षेत';
     }
+  }
+}
+
+/// नवीन विक्री-जाहिरात — पूर्ण पान. वरच्या डाव्या कोपऱ्यात back arrow (AppBar स्वयंचलित).
+class SaleFormScreen extends StatefulWidget {
+  final List<dynamic> bulls;
+  const SaleFormScreen({super.key, required this.bulls});
+
+  @override
+  State<SaleFormScreen> createState() => _SaleFormScreenState();
+}
+
+class _SaleFormScreenState extends State<SaleFormScreen> {
+  late int _bullId;
+  final _price = TextEditingController();
+  final _road = TextEditingController();
+  final _note = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bullId = widget.bulls.first['id'] as int;
+  }
+
+  @override
+  void dispose() {
+    _price.dispose();
+    _road.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    setState(() => _saving = true);
+    final rupees = double.tryParse(_price.text.trim()) ?? 0;
+    try {
+      await context.read<AppState>().api.post('/api/sales', {
+        'bullId': _bullId,
+        'pricePaise': (rupees * 100).round(),
+        'road': _road.text.trim(),
+        'note': _note.text.trim(),
+      });
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('नवीन विक्री-जाहिरात')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          DropdownButtonFormField<int>(
+            value: _bullId,
+            decoration: const InputDecoration(labelText: 'बैल'),
+            items: widget.bulls
+                .map((b) => DropdownMenuItem<int>(
+                      value: b['id'] as int,
+                      child: Text('${b['name']} (वय ${b['age']})'),
+                    ))
+                .toList(),
+            onChanged: (v) => setState(() => _bullId = v!),
+          ),
+          const SizedBox(height: 12),
+          TextField(controller: _price, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'किंमत (₹)')),
+          const SizedBox(height: 12),
+          TextField(controller: _road, decoration: const InputDecoration(labelText: 'रस्ता')),
+          const SizedBox(height: 12),
+          TextField(controller: _note, decoration: const InputDecoration(labelText: 'टिप्पणी (पर्यायी)')),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: _saving ? null : _send,
+            child: _saving
+                ? const SizedBox(height: 22, width: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Text('पाठवा'),
+          ),
+        ]),
+      ),
+    );
   }
 }
